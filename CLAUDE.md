@@ -28,7 +28,7 @@ Las decisiones del proyecto viven en Notion, no en este repositorio:
 | `edge/src/edge/camera/` | Cliente Open GoPro por USB: grabar, confirmar que graba, listar y descargar | Decidir cuándo grabar, procesar video |
 | `edge/src/edge/session/` | Máquina de estados de una toma, con candado e idempotencia | Llamadas directas al SDK o a la cámara, HTTP, subidas |
 | `edge/src/edge/render/` | Wrapper de ffmpeg por plantilla: un archivo final por toma. El mismo código corre en Lambda (principal) y en el edge (respaldo sin internet, D40) | Definir el formato de plantilla, subir el resultado |
-| `edge/src/edge/server/` | HTTP local: interfaz del operador y Studio de rutas en HTML plano, QR, página local de respaldo, PWA | Lógica de la toma, la web de la nube |
+| `edge/src/edge/server/` | HTTP local: interfaz del operador y Studio de rutas en HTML plano, QR, página local de respaldo | Lógica de la toma, la web de la nube |
 | `edge/src/edge/uploader/` | Cola de subida del crudo a S3 con reintentos, persistente entre reinicios | Bloquear o condicionar el camino crítico |
 | `edge/src/edge/monitor/` | Por crear (D43). Vigilante: revisa internet, robot, cámara, disco y cola, guarda registros y manda una señal a la web cada 15 s | Mover el robot, abrir otra conexión al controlador, frenar una toma |
 | `edge/tests/` | Pruebas de `edge` | Pruebas de la web, scripts de exploración |
@@ -44,23 +44,23 @@ Hoy el código de producción es el núcleo de `edge/src/edge/session/` con sus 
 
 No son negociables. Si una tarea exige romper alguna, detente y plantéalo (sección 6).
 
-1. **Una sola toma a la vez, y ningún reintento mueve el brazo dos veces.** Ningún cambio en `edge/` puede permitir dos tomas simultáneas, ni que un reintento de red (del operador, del navegador, de un cliente HTTP o de la cola) dispare un movimiento duplicado. Toda orden que termine en movimiento lleva el ID de la toma, pasa por un único candado y es idempotente: un ID ya aceptado no vuelve a mover el robot. Solo el operador lanza una toma; tras un fallo o un reinicio nada se repite solo (D45).
+1. **Una sola toma a la vez, y ningún reintento mueve el brazo dos veces.** Ningún cambio en `edge/` puede permitir dos tomas simultáneas, ni que un reintento de red (del operador, del navegador, de un cliente HTTP o de la cola) dispare un movimiento duplicado. Toda orden que termine en movimiento lleva el ID de la toma, pasa por un único candado y es idempotente: un ID ya aceptado no vuelve a mover el robot. Solo el operador lanza una toma; tras un fallo o un reinicio nada se repite solo (D45). El botón Detener corta una toma en marcha, pero es una ayuda y no una protección (D50).
    *Motivo:* hay un brazo robótico industrial con personas cerca. Es seguridad física, no elegancia. (D16, D45)
 
-2. **El robot no se mueve hasta que la cámara confirma que está grabando.** La confirmación es el estado de grabación que reporta la GoPro, no un tiempo de espera supuesto. Si la confirmación no llega, la toma no arranca.
-   *Motivo:* la cuenta regresiva existe para absorber el arranque de la cámara (D18). Si el brazo se mueve antes, se pierde una toma irrepetible con el invitado posando. (D18; A3 y A4 en Notion)
+2. **El robot no se mueve hasta que la cámara confirma que está grabando.** La confirmación es el estado de grabación que reporta la GoPro, no un tiempo de espera supuesto. Si la confirmación no llega, la toma no arranca. El clip no se borra de la cámara hasta comprobar su copia en el edge (D49).
+   *Motivo:* la cuenta regresiva existe para absorber el arranque de la cámara (D18). Si el brazo se mueve antes, se pierde una toma irrepetible con el invitado posando. (D18, D53; A3 y A4 en Notion)
 
-3. **El camino crítico funciona sin internet.** Operador pide ruta → robot ejecuta → cámara graba → el clip queda guardado en el edge: nada de ese camino puede depender de un servicio en la nube, ni para completarse ni esperando una respuesta. El render principal pasa después, en la nube, con el crudo que sube la cola; si no hay internet, el edge renderiza de respaldo (D40).
-   *Motivo:* la zona del evento tiene que funcionar con el cable de red desconectado, y la red del salón no es confiable el día que importa. (Sección 2 de Notion; D14, D15, D24, D40)
+3. **El camino crítico funciona sin internet.** Operador pide ruta → robot ejecuta → cámara graba → el clip queda guardado en el edge: nada de ese camino puede depender de un servicio en la nube, ni para completarse ni esperando una respuesta. El render principal pasa después, en la nube, con el crudo que sube la cola; si no hay internet o es muy lento, el edge renderiza de respaldo (D40, D51).
+   *Motivo:* la zona del evento tiene que funcionar con el cable de red desconectado, y la red del salón no es confiable el día que importa. (Sección 2 de Notion; D14, D40, D51, D52)
 
-4. **Del invitado solo se guarda el correo, por evento, y a los 7 días como máximo se borra todo.** No se pide nombre ni teléfono. El correo sirve únicamente para enviarle el enlace de su video. Nunca aparece en logs, trazas de error ni analítica. El registro de un envío guarda solo `session_id`, canal, timestamp y estado. Al vencer el plazo del evento, de 7 días como máximo, se borran videos, correos y registros de las tomas, también en el edge (D47). Los datos de cada evento van separados (D46).
+4. **Del invitado solo se guarda el correo, por evento, y al vencer su plazo se borra todo.** No se pide nombre ni teléfono. El correo sirve únicamente para enviarle el enlace de su video. Nunca aparece en logs, trazas de error ni analítica. El registro de un envío guarda solo `session_id`, canal, timestamp y estado. Al vencer el plazo del evento se borran videos, correos y registros de las tomas, también en el edge. El plazo máximo es de 7 días y se define en un solo lugar, la base de datos: ningún código repite el número (D47). Los datos de cada evento van separados (D46).
    *Motivo:* el render tarda, así que el enlace llega por correo; lo que no se necesita no se conserva ni se expone. (D30, D46 y D47 en Notion.)
 
 5. **Los IDs públicos de video son aleatorios, nunca correlativos.** Nada que aparezca en una URL, un QR o una respuesta pública puede ser un contador ni derivarse de uno.
    *Motivo:* el QR apunta a una página pública (D21). Con IDs correlativos, cualquiera podría recorrer los videos de otros invitados cambiando un número. (Indicada por el responsable del proyecto; aún no registrada como decisión en Notion.)
 
 6. **La interfaz del operador es HTML plano servido por el edge.** Ni app nativa ni un segundo proyecto con framework.
-   *Motivo:* la tablet del operador se conecta al wifi del propio edge y tiene que operar sin internet (D15, sección 2). La única app con framework es la web en Astro (D27); otra cadena de build en el edge es complejidad sin beneficio. (Derivada de D15 y D27; la forma "HTML plano" la indicó el responsable del proyecto.)
+   *Motivo:* la tablet del operador habla con el edge por la red del router propio (D52) y tiene que operar sin internet. La única app con framework es la web en Astro (D39); otra cadena de build en el edge es complejidad sin beneficio. (Derivada de D39 y D52; la forma "HTML plano" la indicó el responsable del proyecto.)
 
 7. **El software no es la seguridad.** No escribas código que asuma ser la protección de las personas, ni desactives o esquives una parada del controlador. Tampoco cuentes con que el brazo se detenga si se corta la comunicación: con el software actual del robot termina su ruta.
    *Motivo:* la seguridad la dan el paro de emergencia cableado y que nadie esté al alcance del brazo mientras se mueve; el watchdog del SDK no es seguridad certificada. (D10, D44)

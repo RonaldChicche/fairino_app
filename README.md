@@ -2,7 +2,7 @@
 
 Sistema tipo *glambot* para eventos: un brazo FAIRINO FR10 ejecuta una ruta mientras una GoPro HERO10 graba, un nodo edge local sube el clip a AWS, donde se renderiza con la plantilla del evento, y el invitado lo recibe por correo con un enlace. Si eres un agente, lee primero [CLAUDE.md](CLAUDE.md); cada proyecto tiene además el suyo: [edge/CLAUDE.md](edge/CLAUDE.md) y [web/CLAUDE.md](web/CLAUDE.md).
 
-> **Estado: en diseño.** Solo está cerrado lo que Notion marca como "Decidido". Siguen abiertos la máquina de estados de la toma (A1), el catálogo de rutas (C4) y el formato de plantilla (C5). Ya hay código de producción en `edge/`: el núcleo de `session/`, el adaptador de la cámara y el render. `web/` es solo el esqueleto y el adaptador del robot aún no existe.
+> **Estado: en diseño.** Solo está cerrado lo que Notion marca como "Decidido". Siguen abiertos el catálogo de rutas (C4) y el formato de plantilla (C5). Ya hay código de producción en `edge/`: el núcleo de `session/`, el adaptador de la cámara, el render y un borrador del adaptador del robot, sin probar en el FR10. `web/` es solo el esqueleto.
 
 **Fuente de verdad:** [Robot App en Notion](https://app.notion.com/p/Robot-App-3d7ac27a4ba480f19cd9cde2427ea213). Las decisiones viven allí y este repo no las copia: por eso no existe `decisions.md`.
 
@@ -19,8 +19,8 @@ Este es el único README del repo, a propósito. Cuando una carpeta gane conteni
 | `edge/src/edge/camera/` | Cliente Open GoPro por USB: configuración de captura, grabar, confirmar que graba, listar y descargar | Decidir cuándo grabar, procesar video, alimentación de la cámara |
 | `edge/src/edge/session/` | Máquina de estados de una toma: una a la vez, con candado e idempotencia (D16). Coordina cámara, robot y render, incluidos los fallos a mitad de camino | Hablar directamente con el SDK o la cámara, HTTP, subidas |
 | `edge/src/edge/render/` | ffmpeg: del crudo al único archivo final según la plantilla, con la música base y el logo (D19, D20, D46). El mismo código corre en Lambda y, sin internet, en el edge (D40) | Definir la plantilla, descargar el crudo, subir el resultado |
-| `edge/src/edge/server/` | HTTP local en el wifi propio del edge (D15): interfaz del operador y Studio de rutas en HTML plano (D32), QR, página local de respaldo (D21, D33), PWA. Funciona sin internet | Lógica de la toma, página del invitado en la nube |
-| `edge/src/edge/uploader/` | Cola de subida con reintentos y persistencia entre reinicios (C3), por el router 4G/5G separado (D24). Sube el crudo a S3 (D40) | Condicionar el camino crítico, registrar el correo del invitado en logs |
+| `edge/src/edge/server/` | HTTP local en la red del router propio (D52): interfaz del operador y Studio de rutas en HTML plano (D32), QR, página local de respaldo (D21, D33). Funciona sin internet | Lógica de la toma, página del invitado en la nube |
+| `edge/src/edge/uploader/` | Cola de subida con reintentos y persistencia entre reinicios (C3), por el router propio (D52). Sube el crudo a S3 y mide si el internet alcanza (D40, D51) | Condicionar el camino crítico, registrar el correo del invitado en logs |
 | `edge/src/edge/monitor/` | Por crear (D43). Vigilante de internet, robot, cámara, disco y cola; registros y señal de vida a la web | Mover el robot, frenar una toma, registrar el correo del invitado |
 | `edge/tests/` | Pruebas automatizadas de `edge` | Pruebas de la web, exploración con el robot o la cámara reales |
 | `edge/tools/` | Herramientas de planificación offline `glambot-routes/` (cinemática, planificador, generador del Lua, simulador de tomas y rutas de ejemplo) y `fr10-model/` (URDF y mallas del FR10), `kinematics-replica/` (réplica de las funciones cinemáticas del SDK, validada con `compare_golden.py` contra datos del robot real), más `camera-probe/` (mide la GoPro), `robot-lab/` (prueba el controlador con un Lua de ejemplo) y `get_sdk.sh`/`.ps1` (descargan el SDK de FAIRINO en `edge/vendor/fairino/`) | Código que corra en el camino crítico de una toma (D2) |
@@ -35,9 +35,9 @@ Las carpetas vacías llevan `.gitkeep` solo para que git las conserve.
 
 | Archivo | Estado | Contenido | Referencia en Notion |
 |---|---|---|---|
-| `artifacts/arquitectura-glambot/` | Creado | Canvas con cinco páginas: arquitectura en AWS, entrega de videos, pantallas de la app, datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D47 |
+| `artifacts/arquitectura-glambot/` | Creado | Canvas con cinco páginas: arquitectura en AWS, entrega de videos, pantallas de la app, datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D53 |
 | `architecture.excalidraw` | Superado | Vista anterior de la arquitectura. La reemplaza el artifact (D29); se borra | D1–D25 |
 | `session-state-machine.mmd` | Creado | Secuencia y estados de una toma, incluidos los fallos a mitad de camino | A1, D37 |
 | `artifacts/render-pipeline/` | Creado | Página con tres gráficos del render: qué pasa con una toma, qué decide la cadena de ffmpeg según los fps del crudo y cuánto cuesta llegar al 4× | D19, D40 |
-| `event-network.mmd` | Planificado | Red del evento: wifi del edge, tablet del operador, celular del invitado, router 4G/5G | D15, D24, E1 |
+| `event-network.mmd` | Planificado | Red del evento: router propio, computadora, tablet del operador y celular del invitado | D52, E1 |
 | `upload-and-delivery.mmd` | Planificado | Cola de subida, envío del correo y cambio entre modo nube y modo local | C3, D21, G3 |

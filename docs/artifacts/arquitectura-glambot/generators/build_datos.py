@@ -130,7 +130,7 @@ S['events'] = ('Un evento de un negocio, para una campaña. Agrupa y separa toda
     ('starts_at', 'timestamptz', '', 'Cuándo empieza. Entre el inicio y el fin, la web avisa si el edge deja de dar señal (D43).', '2026-11-14 18:00'),
     ('ends_at', 'timestamptz', '', 'Cuándo termina. Desde aquí se cuenta el plazo de borrado.', '2026-11-14 23:30'),
     ('status', 'text', '', 'Si el evento sigue abierto o ya se cerró. Valores: active, closed.', 'active'),
-    ('retention_days', 'int', '', 'Días que se guardan los datos después del evento. Vacío usa el valor global. Máximo 7 (D47).', '7'),
+    ('retention_days', 'int', '', 'Días que se guardan los datos después del evento. Vacío usa el valor global. Solo puede acortarlo (D47).', '7'),
     ('created_at', 'timestamptz', '', 'Cuándo se creó la fila.', '2026-10-24 18:02'),
 ])
 S['event_guests'] = ('Una persona que se tomó un video en un evento. Se identifica solo por su correo (D30).', [
@@ -271,7 +271,7 @@ body += vlink(564, ys + H['sessions'], pos['email_deliveries'][1], '1', 'N')
 NX, NW = 1128, 248
 notes = [
     '**Cómo leerlo**\n`PK` clave primaria: identifica la fila.\n`FK` clave foránea: apunta a otra tabla.\n`UQ` valor único: no se repite.\n`1` y `N` en cada línea: una fila de un lado se relaciona con muchas del otro.\nBorde punteado: se construye después.\nLos nombres van en inglés, como el código. Qué guarda cada columna está explicado en las páginas siguientes.',
-    '**Reglas que ya trae el diseño**\n`sessions.id` lo genera el edge: un reintento actualiza la fila y no la duplica (regla 1).\n`share_code` es aleatorio, nunca un contador (regla 5).\nEl correo vive solo en `event_guests` y se borra con todo lo demás (D30, D47).\nA los 7 días como máximo se borran videos, correos y tomas. Quedan el negocio, el evento, las rutas y las plantillas.\nCada evento es de un negocio y una campaña, y lleva su logo (D46).',
+    '**Reglas que ya trae el diseño**\n`sessions.id` lo genera el edge: un reintento actualiza la fila y no la duplica (regla 1).\n`share_code` es aleatorio, nunca un contador (regla 5).\nEl correo vive solo en `event_guests` y se borra con todo lo demás (D30, D47).\nAl vencer el plazo se borran videos, correos y tomas. Quedan el negocio, el evento, las rutas y las plantillas.\nCada evento es de un negocio y una campaña, y lleva su logo (D46).',
 ]
 y = 200
 for n in notes:
@@ -345,7 +345,7 @@ TERMS = [
     ('Envío de correo', 'email_deliveries', 'Cada intento de mandar el enlace de un video. Un reenvío es otra fila. Nunca guarda la dirección (regla 4).', 'La web, al enviar o reenviar.', 'Postgres.'),
     ('Código para compartir', 'sessions.share_code', 'El código aleatorio de la URL y del QR, por ejemplo /v/k3f9x2m7qa. Nunca es un contador ni se deriva de uno (regla 5).', 'El edge, al crear la toma, para mostrar el QR aunque no haya internet.', 'Columna de sessions.'),
     ('Ubicación en el bucket', 'video_bucket_key', 'El nombre del video final dentro de S3. La base guarda solo este nombre; el archivo vive en S3.', 'Lambda, al terminar el render.', 'S3 guarda el archivo; Postgres guarda el nombre.'),
-    ('Retención', 'retention_days', 'Cuántos días se guardan los datos después del evento: 7 como máximo. Al vencer se borra todo: videos, correos y tomas (D47).', 'Tú, en el panel de administración.', 'events y app_settings.'),
+    ('Retención', 'retention_days', 'Cuántos días se guardan los datos después del evento: se define en un solo lugar. Al vencer se borra todo: videos, correos y tomas (D47).', 'Tú, en el panel de administración.', 'events y app_settings.'),
     ('Señal de vida', 'last_seen_at', 'Aviso que manda el vigilante cada 15 segundos con el estado del equipo. Si se corta durante un evento, la web lo muestra y avisa por correo (D43).', 'El vigilante del edge.', 'edge_devices.'),
 ]
 cols = [(16, 200), (232, 480), (728, 250), (994, 302)]
@@ -390,7 +390,7 @@ PH = [
     ]),
     ('Invitado y limpieza', 'con internet', '#e9edfa', '#bac6eb', [
         ('Invitado', 'Abre /v/{share_code} desde el correo y ve, descarga o comparte el video desde CloudFront.', 'lee `sessions`'),
-        ('Edge', 'Si no hay internet, renderiza en el local y sirve el video por su wifi con un QR local, como respaldo (D33, D40).', ''),
+        ('Edge', 'Si no hay internet, renderiza en el local y sirve el video por la red del evento con un QR local, como respaldo (D33, D40).', ''),
         ('Sistema', 'Cada día borra todo lo de los eventos vencidos, también en el edge (D47).', '`sessions`, `event_guests`, `email_deliveries`'),
     ]),
 ]
@@ -421,7 +421,7 @@ save('Datos_Uso.dc.html', 'Cómo se usa el sistema de datos', 1440, H_USO, body,
 # ---------- 8. Limpieza diaria ----------
 STEPS = [
     ('1 · Corre una vez al día', 'EventBridge lanza la limpieza a una hora fija de la noche. La ejecuta un endpoint de la web.', ''),
-    ('2 · Busca eventos vencidos', 'Son los eventos donde ends_at más retention_days (o el valor global) ya pasó. El máximo es 7 días.', 'lee `events`'),
+    ('2 · Busca eventos vencidos', 'Son los eventos donde ends_at más retention_days (o el valor global) ya pasó.', 'lee `events`'),
     ('3 · Borra todo', 'Primero borra los videos en S3 y después las tomas, los invitados y los envíos de correo. Así un fallo a mitad no deja videos sin dueño: al día siguiente se retoma.', 'toca S3, `sessions`, `event_guests` y `email_deliveries`'),
     ('4 · Borra en el edge', 'La computadora del evento aplica el mismo plazo a sus videos, correos y tomas locales, aunque no tenga internet.', 'toca el disco del edge'),
 ]
@@ -441,9 +441,9 @@ for i, (ttl, desc, tb) in enumerate(STEPS):
     ymax = max(ymax, 168 + ch)
 y = ymax + 32
 side = [
-    ('**Plazo configurable**\nEl valor global está en `app_settings` (`default_retention_days`) y cada evento puede acortarlo en `retention_days`. Nunca pasa de 7 días (D47). Como se calcula en cada corrida, un cambio se aplica también a lo ya guardado.'),
-    ('**Red de seguridad en S3**\nS3 borra por su cuenta los crudos al día siguiente y los finales a los 7 días de subidos. Así, si la limpieza falla, los videos se borran igual.'),
-    ('**Qué queda**\nEl negocio, el evento, las rutas, las plantillas y la música. Los registros técnicos de CloudWatch duran 30 días y no llevan el correo del invitado. Un enlace vencido muestra que el video ya no está disponible.'),
+    ('**Un solo lugar para el plazo**\nEl plazo vive en `app_settings` (`default_retention_days`): hoy 7 días, el máximo de D47. Un evento puede acortarlo en `retention_days`. El edge lo recibe con el catálogo. Ningún otro sitio escribe el número: ni el código, ni Terraform.'),
+    ('**Red de seguridad en S3**\nS3 borra los crudos al día siguiente, porque ya no sirven. Para los finales solo hay una red fija y larga de 30 días, que no es el plazo: si la limpieza diaria falla, avisa por correo (D43).'),
+    ('**Qué queda**\nEl negocio, el evento, las rutas, las plantillas y la música. Los registros técnicos tienen su propio plazo, en `infra/`, y no llevan el correo del invitado. Un enlace vencido muestra que el video ya no está disponible.'),
 ]
 sw = (1312 - 2 * 32) // 3
 sh = 0
@@ -457,7 +457,7 @@ for i, s in enumerate(side):
     body += box(x, y, sw, sh + 28, t, bg='#e9edfa', border='1px solid #bac6eb')
 H_LIMPIEZA = y + sh + 28 + 56
 save('Datos_Limpieza.dc.html', 'Limpieza diaria', 1440, H_LIMPIEZA, body,
-     'Cómo se borran los datos de un evento: 7 días como máximo y no se conserva nada del invitado (D47).')
+     'Cómo se borran los datos de un evento al vencer su plazo (D47). No se conserva nada del invitado.')
 
 # ---------- 9. Acceso ----------
 ROWS = [

@@ -82,7 +82,7 @@ dat = ('**Datos**\n'
        'Relacional: Postgres en Amplify (D39), con la clave generada del lado del edge.\n'
        'Archivo aparte, referencia en la base: el video vive en S3 y la base guarda solo `video_bucket_key` (claim check).\n'
        'Versiones inmutables de las rutas: editar crea otra fila, y cada toma apunta a la suya.\n'
-       'Ciclo de vida: todo se borra a los 7 días como máximo, con limpieza diaria (D47).\n'
+       'Ciclo de vida: todo se borra al vencer el plazo, con limpieza diaria (D47).\n'
        'Consistencia eventual: una toma es del edge hasta que sube, y de la nube después.\n'
        'Local en el edge: una carpeta por toma y la cola persistente. El almacenamiento de la cola no está decidido; propongo SQLite.')
 s, ch = card_row(y + 36, [app, dat], gap=24)
@@ -100,9 +100,9 @@ cols = [(16, 190), (222, 400), (638, 290), (944, 352)]
 rows = [
     ('Robot (SDK)', 'Se aborta la toma, se detiene la cámara y queda `failed`. Nada se repite solo: el operador lanza otra toma (D45).', 'Tiempo límite en cada lectura de estado. Pasado el tiempo, cuenta como fallo. Si se corta el cable, el brazo termina su ruta (D44).', 'El ID de la toma y el candado lo rechazan (D16).'),
     ('GoPro (USB)', 'Si no confirma que graba a tiempo, la toma no arranca (regla 2).', 'Espera acotada. No se supone un tiempo fijo.', 'Se lee el estado antes de repetir la orden de grabar.'),
-    ('Descarga del clip', 'Se conserva en la cámara, se reintenta una vez y si no queda `failed`.', 'Tiempo límite.', 'Descargar otra vez sobrescribe el mismo archivo.'),
+    ('Descarga del clip', 'El clip sigue en la cámara hasta comprobar la copia (D49). Se reintenta una vez y si no queda `failed`.', 'Tiempo límite.', 'Descargar otra vez sobrescribe el mismo archivo.'),
     ('Render en Lambda', 'Se reintenta solo. Si falla dos veces, avisa por correo (D43). El crudo sigue en S3 hasta el día siguiente.', 'Tiempo límite. La página dice "preparando tu video".', 'Repetir el render sobrescribe el mismo archivo.'),
-    ('Internet, S3 y la web', 'La cola reintenta con espera creciente y aleatoria, con un tope de intentos. Persiste entre reinicios (C3). Sin internet, el edge renderiza de respaldo (D40).', 'Tiempo límite. El camino de la toma nunca espera a la nube (regla 3).', 'El edge genera el `id` y la web hace upsert. El archivo se sube con el mismo nombre y se sobrescribe.'),
+    ('Internet, S3 y la web', 'La cola reintenta con espera creciente y aleatoria, con un tope de intentos. Persiste entre reinicios (C3). Sin internet o si es muy lento, el edge renderiza (D40, D51).', 'Tiempo límite. El camino de la toma nunca espera a la nube (regla 3).', 'El edge genera el `id` y la web hace upsert. El archivo se sube con el mismo nombre y se sobrescribe.'),
     ('Base de datos', 'La web responde 503 y el edge reintenta. La página dice "preparando tu video".', 'Igual que arriba.', 'Upsert por `id`.'),
     ('Servicio de correo (Resend)', 'Si el error es temporal, reintenta con espera. Si rebota, queda `bounced` y el operador corrige.', 'Si pide esperar por un límite diario, el envío pasa al día siguiente.', 'Cada envío es una fila en `email_deliveries`. El reenvío es una orden explícita con su propio ID, no un reintento ciego.'),
     ('Limpieza diaria', 'Si no corre un día, el siguiente la alcanza, porque se calcula por fecha.', 'Igual que arriba.', 'Correrla dos veces no hace nada extra.'),
@@ -112,7 +112,7 @@ s, y = table(200, cols, rows, ['Dependencia', 'Si falla', 'Si se demora', 'Si se
 body += s
 y += 24
 cards = [
-    '**¿Circuit breaker?**\nSí, uno pequeño y solo en `uploader/`. El router 4G va y viene: tras unos fallos seguidos la cola se pausa y prueba con una sola petición cada cierto tiempo. Son unas 20 líneas, sin librería.\nEn robot y cámara no se usa: se falla hacia el estado seguro. En correo y web no hace falta con un solo llamador y poco volumen.',
+    '**¿Circuit breaker?**\nSí, uno pequeño y solo en `uploader/`. El internet móvil va y viene: tras unos fallos seguidos la cola se pausa y prueba con una sola petición cada cierto tiempo. Son unas 20 líneas, sin librería.\nEn robot y cámara no se usa: se falla hacia el estado seguro. En correo y web no hace falta con un solo llamador y poco volumen.',
     '**A cuidar en un sistema de dos nodos**\nUna subida vieja no pisa un estado nuevo: el estado solo avanza.\nEl correo se envía solo cuando el render terminó (`render_status = done`).\nTras N intentos, un elemento imposible de subir pasa a `failed`.\nLa tablet muestra subidas pendientes y fallidas.\nSe propone guardar `received_at` con la hora del servidor, por si el reloj del edge está mal.',
     '**Estado**\nDecidido: candado e idempotencia (D16), breaker y espera creciente (D35), render en la nube con respaldo local (D40).\nPor construir: la cola, y que los ID de las tomas sobrevivan a un reinicio (C10). Hoy solo están en memoria.\nResend acepta una clave de idempotencia durante 24 horas: evita el doble envío junto con el estado en `email_deliveries`.',
 ]

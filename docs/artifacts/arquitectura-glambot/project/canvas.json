@@ -121,7 +121,7 @@
     },
     "Aws_Arquitectura.dc.html": {
       "x": 0,
-      "y": 1204,
+      "y": 1124,
       "w": 2176,
       "h": 1424,
       "title": "Nivel 2 · Arquitectura en AWS",
@@ -129,7 +129,7 @@
     },
     "Aws_Cambios.dc.html": {
       "x": 2256,
-      "y": 1204,
+      "y": 1124,
       "w": 1440,
       "h": 1160,
       "title": "Cambios y costos",
@@ -137,7 +137,7 @@
     },
     "Aws_Monitoreo.dc.html": {
       "x": 0,
-      "y": 5592,
+      "y": 5552,
       "w": 2176,
       "h": 1064,
       "title": "Monitoreo",
@@ -145,10 +145,66 @@
     },
     "Aws_Vigilancia.dc.html": {
       "x": 2256,
-      "y": 5592,
+      "y": 5552,
       "w": 1440,
       "h": 1104,
       "title": "Qué se vigila",
+      "page": "page-aws"
+    },
+    "C4_Contexto.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2176,
+      "h": 960,
+      "title": "Nivel 1 · Contexto",
+      "page": "page-aws"
+    },
+    "C4_Pendientes.dc.html": {
+      "x": 2256,
+      "y": 0,
+      "w": 1440,
+      "h": 1004,
+      "title": "Lo que falta para que cuadre",
+      "page": "page-aws"
+    },
+    "C4_Edge.dc.html": {
+      "x": 0,
+      "y": 2668,
+      "w": 2176,
+      "h": 992,
+      "title": "Nivel 3 · Componentes del edge",
+      "page": "page-aws"
+    },
+    "C4_Contrato.dc.html": {
+      "x": 2256,
+      "y": 2668,
+      "w": 1440,
+      "h": 740,
+      "title": "Contrato edge y nube",
+      "page": "page-aws"
+    },
+    "C4_Toma.dc.html": {
+      "x": 0,
+      "y": 3780,
+      "w": 2176,
+      "h": 828,
+      "title": "Recorrido de una toma",
+      "page": "page-aws"
+    },
+    "C4_Red.dc.html": {
+      "x": 2256,
+      "y": 3780,
+      "w": 1440,
+      "h": 900,
+      "title": "Conexiones y computadora",
+      "page": "page-aws"
+    },
+    "C4_Pantallas.dc.html": {
+      "x": 0,
+      "y": 4800,
+      "w": 2176,
+      "h": 632,
+      "title": "Mapa de pantallas",
       "page": "page-aws"
     },
     "Datos_Modelo.dc.html": {
@@ -163,13 +219,13 @@
       "x": 1520,
       "y": 0,
       "w": 1440,
-      "h": 1308,
+      "h": 1328,
       "title": "Glosario de datos",
       "page": "page-datos"
     },
     "Datos_Columnas1.dc.html": {
       "x": 0,
-      "y": 1438,
+      "y": 1448,
       "w": 1440,
       "h": 1608,
       "title": "Columnas: negocios, eventos e invitados",
@@ -177,7 +233,7 @@
     },
     "Datos_Columnas2.dc.html": {
       "x": 1520,
-      "y": 1438,
+      "y": 1448,
       "w": 1440,
       "h": 1380,
       "title": "Columnas: la sesión",
@@ -185,7 +241,7 @@
     },
     "Datos_Columnas3.dc.html": {
       "x": 0,
-      "y": 3166,
+      "y": 3176,
       "w": 1440,
       "h": 1760,
       "title": "Columnas: rutas, plantillas y música",
@@ -193,7 +249,7 @@
     },
     "Datos_Columnas4.dc.html": {
       "x": 1520,
-      "y": 3166,
+      "y": 3176,
       "w": 1440,
       "h": 1352,
       "title": "Columnas: equipos, correos y telemetría",
@@ -201,7 +257,7 @@
     },
     "Datos_Uso.dc.html": {
       "x": 0,
-      "y": 5046,
+      "y": 5056,
       "w": 1440,
       "h": 1066,
       "title": "Cómo se usa",
@@ -209,7 +265,7 @@
     },
     "Datos_Limpieza.dc.html": {
       "x": 1520,
-      "y": 5046,
+      "y": 5056,
       "w": 1440,
       "h": 612,
       "title": "Limpieza diaria",
@@ -217,7 +273,7 @@
     },
     "Datos_Acceso.dc.html": {
       "x": 0,
-      "y": 6232,
+      "y": 6242,
       "w": 1440,
       "h": 900,
       "title": "Quién accede a qué",
@@ -235,65 +291,9 @@
       "x": 1520,
       "y": 0,
       "w": 1440,
-      "h": 1192,
+      "h": 1212,
       "title": "Resiliencia",
       "page": "page-patrones"
-    },
-    "C4_Contexto.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 2176,
-      "h": 960,
-      "title": "Nivel 1 · Contexto",
-      "page": "page-aws"
-    },
-    "C4_Pendientes.dc.html": {
-      "x": 2256,
-      "y": 0,
-      "w": 1440,
-      "h": 1084,
-      "title": "Lo que no cuadra",
-      "page": "page-aws"
-    },
-    "C4_Edge.dc.html": {
-      "x": 0,
-      "y": 2748,
-      "w": 2176,
-      "h": 992,
-      "title": "Nivel 3 · Componentes del edge",
-      "page": "page-aws"
-    },
-    "C4_Contrato.dc.html": {
-      "x": 2256,
-      "y": 2748,
-      "w": 1440,
-      "h": 740,
-      "title": "Contrato edge y nube",
-      "page": "page-aws"
-    },
-    "C4_Toma.dc.html": {
-      "x": 0,
-      "y": 3860,
-      "w": 2176,
-      "h": 764,
-      "title": "Recorrido de una toma",
-      "page": "page-aws"
-    },
-    "C4_Red.dc.html": {
-      "x": 2256,
-      "y": 3860,
-      "w": 1440,
-      "h": 860,
-      "title": "Conexiones y computadora",
-      "page": "page-aws"
-    },
-    "C4_Pantallas.dc.html": {
-      "x": 0,
-      "y": 4840,
-      "w": 2176,
-      "h": 632,
-      "title": "Mapa de pantallas",
-      "page": "page-aws"
     }
   },
   "order": [

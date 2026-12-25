@@ -48,11 +48,11 @@ body{margin:0}
 
 <div style="position: absolute; left: 72px; top: 486px; width: 304px; height: 76px; box-sizing: border-box; padding: 8px 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 8px"><span><b>data / tomas / id-de-toma</b><br>una carpeta por toma</span></div>
 <div style="position: absolute; left: 520px; top: 392px; width: 560px; height: 72px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: flex-start; text-align: left; background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 8px"><span><b>raw.mp4</b><br>El video tal como salió de la cámara. Es lo que sube a S3.</span></div>
-<div style="position: absolute; left: 520px; top: 488px; width: 560px; height: 72px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: flex-start; text-align: left; background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 8px"><span><b>final.mp4</b><br>Solo existe si se renderizó en el local, por falta de internet.</span></div>
+<div style="position: absolute; left: 520px; top: 488px; width: 560px; height: 72px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: flex-start; text-align: left; background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 8px"><span><b>final.mp4</b><br>Solo existe si se renderizó en el local, por internet caído o lento.</span></div>
 <div style="position: absolute; left: 520px; top: 584px; width: 560px; height: 72px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: flex-start; text-align: left; background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 8px"><span><b>toma.json</b><br>La ruta, los parámetros, los hashes y el estado de la subida. Sin datos de contacto del invitado.</span></div>
 
 <div style="position: absolute; left: 64px; top: 64px; font-size: 22px; line-height: 30px; font-weight: 600">Edición de cada toma con ffmpeg <span style="font-weight: 400; font-size: 14px; color: #5B6671">· en Lambda; en el edge solo como respaldo (D40)</span></div>
-<div style="position: absolute; left: 72px; top: 340px; font-size: 16px; line-height: 24px; font-weight: 600">Carpeta de cada toma en el edge <span style="font-weight: 400; font-size: 14px; color: #5B6671">· se borra a los 7 días como máximo (D47)</span></div>
+<div style="position: absolute; left: 72px; top: 340px; font-size: 16px; line-height: 24px; font-weight: 600">Carpeta de cada toma en el edge <span style="font-weight: 400; font-size: 14px; color: #5B6671">· se borra al vencer el plazo (D47)</span></div>
 
 </div>
 </x-dc>

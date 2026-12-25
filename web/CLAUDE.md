@@ -26,7 +26,7 @@ Herramienta: Vitest, que es lo habitual con Astro. Confírmala al crear el proye
 - El *upsert* de sesiones: subir dos veces la misma toma no duplica la fila.
 - La autenticación del token del edge.
 - La búsqueda por `share_code` y la respuesta cuando el video ya se borró.
-- La limpieza: borrar videos, invitados y tomas de los eventos vencidos, con el plazo configurable y 7 días como máximo (D47).
+- La limpieza: borrar videos, invitados y tomas de los eventos vencidos, con el plazo que está en la base (D47).
 - La separación por evento: una toma nunca aparece en otro evento (D46).
 - La validación de la carga de subida y que un reenvío no duplique el envío.
 - El correo del invitado fuera de los logs.

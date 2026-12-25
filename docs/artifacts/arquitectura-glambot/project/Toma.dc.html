@@ -100,7 +100,7 @@ class Component extends DCLogic {
     return {
       nav: items.map((it, i) => ({ label: it[0], href: it[1], style: i === 3 ? active : base })),
       steps: [
-        { title: 'Cuenta regresiva', detail: '3 s para que arranque la cámara', state: 'listo', dot: dot('done') },
+        { title: 'Cuenta regresiva', detail: '5 s para acomodarse; la cámara arranca antes del final', state: 'listo', dot: dot('done') },
         { title: 'La cámara confirma que graba', detail: 'El brazo espera esta señal', state: 'listo', dot: dot('done') },
         { title: 'El brazo recorre la ruta', detail: 'Estado del controlador: moviendo', state: 'en curso', dot: dot('active') },
         { title: 'Fin del movimiento y detener cámara', detail: '', state: 'pendiente', dot: dot('pending') },
