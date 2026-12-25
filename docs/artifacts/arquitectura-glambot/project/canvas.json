@@ -14,6 +14,10 @@
       "name": "Arquitectura en AWS"
     },
     {
+      "id": "page-evento",
+      "name": "Pantallas del evento"
+    },
+    {
       "id": "page-entrega",
       "name": "Entrega de videos"
     },
@@ -294,6 +298,144 @@
       "h": 1212,
       "title": "Resiliencia",
       "page": "page-patrones"
+    },
+    "Operador.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Operador, para probar",
+      "page": "page-evento",
+      "is_interactive": true
+    },
+    "Invitado.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Invitado, para probar",
+      "page": "page-evento",
+      "is_interactive": true
+    },
+    "Op_1_Inicio.dc.html": {
+      "x": 0,
+      "y": 1364,
+      "w": 1280,
+      "h": 800,
+      "title": "1 · Inicio",
+      "page": "page-evento"
+    },
+    "Op_2_Registro.dc.html": {
+      "x": 1360,
+      "y": 1364,
+      "w": 1280,
+      "h": 800,
+      "title": "2 · Registrar invitado",
+      "page": "page-evento"
+    },
+    "Op_3_Lista.dc.html": {
+      "x": 2720,
+      "y": 1364,
+      "w": 1280,
+      "h": 800,
+      "title": "3 · Listos para grabar",
+      "page": "page-evento"
+    },
+    "Op_4_Cuenta.dc.html": {
+      "x": 0,
+      "y": 2284,
+      "w": 1280,
+      "h": 800,
+      "title": "4 · Cuenta regresiva",
+      "page": "page-evento"
+    },
+    "Op_5_Accion.dc.html": {
+      "x": 1360,
+      "y": 2284,
+      "w": 1280,
+      "h": 800,
+      "title": "5 · El brazo se mueve",
+      "page": "page-evento"
+    },
+    "Op_6_Guardando.dc.html": {
+      "x": 2720,
+      "y": 2284,
+      "w": 1280,
+      "h": 800,
+      "title": "6 · Guardando el clip",
+      "page": "page-evento"
+    },
+    "Op_7_Resultado.dc.html": {
+      "x": 0,
+      "y": 3204,
+      "w": 1280,
+      "h": 800,
+      "title": "7 · Resultado y QR",
+      "page": "page-evento"
+    },
+    "Op_8_Tomas.dc.html": {
+      "x": 1360,
+      "y": 3204,
+      "w": 1280,
+      "h": 800,
+      "title": "8 · Tomas del evento, sin internet",
+      "page": "page-evento"
+    },
+    "Op_9_Fallo.dc.html": {
+      "x": 2720,
+      "y": 3204,
+      "w": 1280,
+      "h": 800,
+      "title": "9 · La cámara no confirmó",
+      "page": "page-evento"
+    },
+    "Op_10_Detenida.dc.html": {
+      "x": 0,
+      "y": 4124,
+      "w": 1280,
+      "h": 800,
+      "title": "10 · Toma detenida",
+      "page": "page-evento"
+    },
+    "Op_11_Dia.dc.html": {
+      "x": 1360,
+      "y": 4124,
+      "w": 1280,
+      "h": 800,
+      "title": "11 · Tema Día, para exteriores",
+      "page": "page-evento"
+    },
+    "Inv_1_Preparando.dc.html": {
+      "x": 0,
+      "y": 5324,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Preparando",
+      "page": "page-evento"
+    },
+    "Inv_2_Listo.dc.html": {
+      "x": 470,
+      "y": 5324,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Video listo",
+      "page": "page-evento"
+    },
+    "Inv_3_Respaldo.dc.html": {
+      "x": 940,
+      "y": 5324,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Respaldo por el wifi del evento",
+      "page": "page-evento"
+    },
+    "Inv_4_NoDisponible.dc.html": {
+      "x": 1410,
+      "y": 5324,
+      "w": 390,
+      "h": 844,
+      "title": "4 · No disponible",
+      "page": "page-evento"
     }
   },
   "order": [
@@ -328,7 +470,24 @@
     "Datos_Limpieza.dc.html",
     "Datos_Acceso.dc.html",
     "Patrones_Estilo.dc.html",
-    "Patrones_Resiliencia.dc.html"
+    "Patrones_Resiliencia.dc.html",
+    "Operador.dc.html",
+    "Invitado.dc.html",
+    "Op_1_Inicio.dc.html",
+    "Op_2_Registro.dc.html",
+    "Op_3_Lista.dc.html",
+    "Op_4_Cuenta.dc.html",
+    "Op_5_Accion.dc.html",
+    "Op_6_Guardando.dc.html",
+    "Op_7_Resultado.dc.html",
+    "Op_8_Tomas.dc.html",
+    "Op_9_Fallo.dc.html",
+    "Op_10_Detenida.dc.html",
+    "Op_11_Dia.dc.html",
+    "Inv_1_Preparando.dc.html",
+    "Inv_2_Listo.dc.html",
+    "Inv_3_Respaldo.dc.html",
+    "Inv_4_NoDisponible.dc.html"
   ],
   "notes": {
     "titulo-entrega": {
@@ -375,7 +534,42 @@
       "w": 240,
       "x": 0,
       "y": -280
+    },
+    "titulo-evento": {
+      "kind": "title1",
+      "x": 0,
+      "y": -280,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Pantallas del evento · dale Play para probarlas",
+      "page": "page-evento"
+    },
+    "titulo-operador": {
+      "kind": "title1",
+      "x": 0,
+      "y": 1084,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Tablet del operador, estado por estado",
+      "page": "page-evento"
+    },
+    "titulo-invitado": {
+      "kind": "title1",
+      "x": 0,
+      "y": 5044,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Celular del invitado",
+      "page": "page-evento"
     }
   },
-  "designSystems": []
+  "designSystems": [
+    {
+      "title": "Datzon Eventos",
+      "namespace": "datzon-eventos",
+      "artifact": "https://claude.ai/artifact/LrersEkZ6VgjwJb97Y3c6M",
+      "version": "1798226182-0ff4",
+      "copiedAt": "2026-12-25T19:16:57Z"
+    }
+  ]
 }

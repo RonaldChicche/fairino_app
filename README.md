@@ -6,7 +6,7 @@ Sistema tipo *glambot* para eventos: un brazo FAIRINO FR10 ejecuta una ruta mien
 
 **Fuente de verdad:** [Robot App en Notion](https://app.notion.com/p/Robot-App-3d7ac27a4ba480f19cd9cde2427ea213). Las decisiones viven allí y este repo no las copia: por eso no existe `decisions.md`.
 
-**Vista de lo acordado:** [`docs/artifacts/arquitectura-glambot/`](docs/artifacts/arquitectura-glambot/README.md). Un canvas con la arquitectura en AWS, la entrega de videos, las pantallas de la app, el modelo de datos y los patrones.
+**Vista de lo acordado:** [`docs/artifacts/arquitectura-glambot/`](docs/artifacts/arquitectura-glambot/README.md). Un canvas con la arquitectura en AWS, las pantallas del evento, la entrega de videos, el Studio, el modelo de datos y los patrones.
 
 Este es el único README del repo, a propósito. Cuando una carpeta gane contenido, actualiza la tabla de abajo en lugar de crear otro README.
 
@@ -35,7 +35,8 @@ Las carpetas vacías llevan `.gitkeep` solo para que git las conserve.
 
 | Archivo | Estado | Contenido | Referencia en Notion |
 |---|---|---|---|
-| `artifacts/arquitectura-glambot/` | Creado | Canvas con cinco páginas: arquitectura en AWS, entrega de videos, pantallas de la app, datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D53 |
+| `artifacts/arquitectura-glambot/` | Creado | Canvas con seis páginas: arquitectura en AWS, pantallas del evento (operador e invitado), entrega de videos, pantallas de la app (Studio), datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D53 |
+| `artifacts/datzon-eventos/` | Creado | Sistema de diseño de las pantallas del evento: reglas, colores, tipografías, componentes en CSS puro y logos | D29, D50, D53 |
 | `architecture.excalidraw` | Superado | Vista anterior de la arquitectura. La reemplaza el artifact (D29); se borra | D1–D25 |
 | `session-state-machine.mmd` | Creado | Secuencia y estados de una toma, incluidos los fallos a mitad de camino | A1, D37 |
 | `artifacts/render-pipeline/` | Creado | Página con tres gráficos del render: qué pasa con una toma, qué decide la cadena de ffmpeg según los fps del crudo y cuánto cuesta llegar al 4× | D19, D40 |
