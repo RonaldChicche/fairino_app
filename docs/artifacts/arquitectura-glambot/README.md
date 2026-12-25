@@ -3,7 +3,7 @@
 Copia versionada del canvas de diseño que se publica en claude.ai. Esta carpeta es la copia durable; el artifact es privado de la cuenta del responsable.
 
 - **Enlace:** https://claude.ai/artifact/42nHLrb2JE7nskCDeWaQ3r (para que otros lo vean hay que compartirlo desde el menú Share del artifact)
-- **Versión copiada aquí:** 38, del 2026-12-25
+- **Versión copiada aquí:** 39, del 2026-12-25
 - **Páginas:** Arquitectura en AWS (por niveles C4), Pantallas del evento (operador, invitado y panel), Entrega de videos, Pantallas de la app, Datos y Patrones y resiliencia
 
 ## Contenido

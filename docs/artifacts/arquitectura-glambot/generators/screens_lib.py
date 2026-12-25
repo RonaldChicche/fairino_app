@@ -80,29 +80,30 @@ quick=lambda k='dominios': f'<div class="dz-quick"><sc-for list="{H(k)}" as="d" 
 def correo_input(i,ayuda=True): return f'''<div class="dz-input" data-state="{H('correoEstado')}"><label for="{i}">Correo del invitado</label><input id="{i}" type="email" inputmode="email" autocomplete="off" placeholder="nombre@correo.com" value="{H('correo')}" onChange="{H('escribe')}" aria-describedby="{i}-a"><p class="dz-input-help" id="{i}-a">{H('correoAyuda')}</p></div>'''
 # Diálogo de corregir, igual en la tablet y en el panel
 dialogo=f'''<div class="dz-veil"><dialog open class="dz-dialog dz-enter" aria-labelledby="dlg"><h2 class="title-sm" id="dlg">Corregir el correo</h2>
-<p class="body">Toma de las <span class="data">{H('ed.hora')}</span>, {H('ed.ruta')}. Antes se escribió <b>{H('ed.antes')}</b>.</p>{correo_input('corregir')}{quick()}
+<p class="body">Toma de las <span class="data">{H('ed.hora')}</span>, {H('ed.ruta')}. {H('ed.motivo')}</p>{correo_input('corregir')}{quick()}
 <span class="dz-status" data-state="{H('ed.red')}"><span>{H('ed.donde')}<small>{H('ed.dondeDetalle')}</small></span></span>
-<div class="dz-foot"><button type="button" class="dz-btn" onClick="{H('guardaCorreo')}">Guardar y reenviar</button><button type="button" class="dz-btn dz-btn--ghost" onClick="{H('cierra')}">Cancelar</button></div></dialog></div>'''
-FILA=f'''<li style="--cols:{H('cols')}"><span class="data">{H('t.hora')}</span><span style="font-weight:600">{H('t.ruta')}</span><span class="cut">{H('t.correo')}</span><span class="dz-status" data-state="{H('t.estado')}">{H('t.texto')}</span><div class="do"><button type="button" class="dz-btn dz-btn--ghost dz-btn--sm" onClick="{H('t.corregir')}">Corregir</button><button type="button" class="dz-btn dz-btn--ghost dz-btn--sm" disabled="{H('t.noReenvia')}" onClick="{H('t.reenviar')}">Reenviar</button></div></li>'''
+<div class="dz-foot"><button type="button" class="dz-btn" disabled="{H('ed.nada')}" onClick="{H('guardaCorreo')}">{H('ed.boton')}</button><button type="button" class="dz-btn dz-btn--ghost" onClick="{H('cierra')}">Cancelar</button></div></dialog></div>'''
+FILA=f'''<li style="--cols:{H('cols')}"><span class="data">{H('t.hora')}</span><span style="font-weight:600">{H('t.ruta')}</span><span class="cut">{H('t.correo')}</span><span class="dz-status" data-state="{H('t.estado')}">{H('t.texto')}</span><div class="do"><button type="button" class="dz-btn dz-btn--ghost dz-btn--sm" onClick="{H('t.corregir')}">Corregir</button></div></li>'''
 filas=f'<ul class="dz-panel dz-rows" style="padding:4px 24px"><sc-for list="{H("filas")}" as="t" hint-placeholder-count="6">{FILA}</sc-for></ul>'
 # Lógica compartida por la tablet y el panel: lista de tomas, corregir y reenviar
 TOMAS_JS='''
-  tomasIniciales() { return [['21:47', 'Vuelta', 'camila@ejemplo.com', 'subiendo'], ['21:42', 'Subida', 'diego.ramos@ejemplo.com', 'subiendo'], ['21:38', 'Vuelta', 'lucia@ejemplo', 'falla'], ['21:31', 'Acercamiento', 'mesa.doce@ejemplo.com', 'ok'], ['21:26', 'Barrido', 'andrea.p@ejemplo.com', 'ok'], ['21:20', 'Subida', 'renzo@ejemplo.com', 'ok']].map((t, i) => ({ id: i, hora: t[0], ruta: t[1], correo: t[2], e: t[3] })); }
+  tomasIniciales() { return [['21:47', 'Vuelta', 'camila@ejemplo.com', 'subiendo'], ['21:42', 'Subida', 'diego.ramos@ejemplo.com', 'subiendo'], ['21:38', 'Vuelta', 'lucia.vega@ejemplo.com', 'falla'], ['21:31', 'Acercamiento', 'mesa.doce@ejemplo.com', 'ok'], ['21:26', 'Barrido', 'andrea.p@ejemplo.com', 'ok'], ['21:20', 'Subida', 'renzo@ejemplo.com', 'ok']].map((t, i) => ({ id: i, hora: t[0], ruta: t[1], correo: t[2], e: t[3] })); }
   correoValido(c) { return /^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(c); }
   cambiaToma(id, x) { this.setState((s) => ({ tomas: s.tomas.map((t) => (t.id === id ? { ...t, ...x } : t)) })); }
   reenvia(id, sinRed) { this.cambiaToma(id, { e: sinRed ? 'espera' : 'enviando' }); if (!sinRed) setTimeout(() => this.cambiaToma(id, { e: 'ok' }), 1600); }
   valsTomas(sinRed) {
     const s = this.state, bien = this.correoValido(s.correo);
-    const texto = { ok: 'Enviado', falla: 'Correo mal escrito', subiendo: sinRed ? 'Espera internet' : 'Subiendo', espera: 'Se enviará con internet', enviando: 'Reenviando' };
+    const texto = { ok: 'Enviado', falla: 'No se pudo entregar', subiendo: sinRed ? 'Espera internet' : 'Subiendo', espera: 'Se enviará con internet', enviando: 'Reenviando' };
     const abre = (t) => () => this.setState({ edita: t.id, correo: t.correo, error: '' });
-    const ed = s.tomas.find((t) => t.id === s.edita) ?? { hora: '', ruta: '', correo: '', e: 'ok' }, nube = ['ok', 'falla', 'enviando'].includes(ed.e);
+    const ed = s.tomas.find((t) => t.id === s.edita) ?? { hora: '', ruta: '', correo: '', e: 'ok' }, nube = ['ok', 'falla', 'enviando'].includes(ed.e), igual = s.correo === ed.correo;
+    const errata = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'outlok.com': 'outlook.com', 'iclod.com': 'icloud.com' }[s.correo.split('@')[1]];
     return {
-      cols: '70px 130px minmax(0,1fr) 230px 260px', dialogo: s.edita !== null, cierra: () => this.setState({ edita: null, error: '' }),
-      ed: { hora: ed.hora, ruta: ed.ruta, antes: ed.correo, red: nube ? 'ok' : 'wait', donde: nube ? 'El video ya está en la nube' : 'El video está guardado en este equipo', dondeDetalle: nube ? 'Al guardar sale de inmediato' : sinRed ? 'Sale solo cuando vuelva internet' : 'Sale apenas termine de subir' },
+      cols: '70px 130px minmax(0,1fr) 250px 120px', dialogo: s.edita !== null, cierra: () => this.setState({ edita: null, error: '' }),
+      ed: { hora: ed.hora, ruta: ed.ruta, motivo: ed.e === 'falla' ? 'El correo no existe o lo rechazaron. Revísalo letra por letra con el invitado.' : 'Cámbialo si está mal, o envíalo otra vez.', boton: !nube ? 'Guardar' : igual && ed.e !== 'falla' ? 'Reenviar' : 'Guardar y reenviar', nada: igual && (!nube || ed.e === 'falla'), red: nube ? 'ok' : 'wait', donde: nube ? 'El video ya está en la nube' : 'El video está guardado en este equipo', dondeDetalle: nube ? 'Al guardar sale de inmediato' : sinRed ? 'Sale solo cuando vuelva internet' : 'Sale apenas termine de subir' },
       guardaCorreo: () => { if (!bien) return this.setState({ error: 'Falta algo en el correo. Revisa la arroba y el final.' }); const id = s.edita; this.cambiaToma(id, { correo: s.correo }); this.setState({ edita: null, error: '' }); if (nube) this.reenvia(id, sinRed); },
-      filas: s.tomas.map((t) => ({ ...t, estado: t.e === 'ok' ? 'ok' : t.e === 'falla' ? 'fail' : 'wait', texto: texto[t.e], noReenvia: t.e !== 'ok', corregir: abre(t), reenviar: () => this.reenvia(t.id, sinRed) })),
+      filas: s.tomas.map((t) => ({ ...t, estado: t.e === 'ok' ? 'ok' : t.e === 'falla' ? 'fail' : 'wait', texto: texto[t.e], corregir: abre(t) })),
       correo: s.correo, escribe: (e) => this.setState({ correo: e.target.value.trim(), error: '' }),
-      correoEstado: s.error ? 'error' : 'ok', correoAyuda: s.error || (bien ? 'Se ve bien. Léeselo en voz alta para confirmar.' : 'Toca un final para no escribirlo.'),
+      correoEstado: s.error || errata ? 'error' : 'ok', correoAyuda: s.error || (errata && '¿Será ' + errata + '? Toca el final correcto aquí abajo.') || (s.edita !== null && igual ? (ed.e === 'falla' ? 'Cámbialo para poder enviarlo.' : 'Está igual que antes.') : bien ? 'Se ve bien. Léeselo en voz alta para confirmar.' : 'Toca un final para no escribirlo.'),
       dominios: ['@gmail.com', '@hotmail.com', '@outlook.com', '@icloud.com'].map((t) => ({ t, pick: () => this.setState({ correo: s.correo.split('@')[0] + t, error: '' }) }))
     };
   }'''

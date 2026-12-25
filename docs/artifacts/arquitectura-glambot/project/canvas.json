@@ -406,7 +406,7 @@
       "y": 4060,
       "w": 1280,
       "h": 800,
-      "title": "Corregir correo y reenviar",
+      "title": "Corregir o reenviar",
       "page": "page-evento"
     },
     "Op_Fallo.dc.html": {
@@ -425,9 +425,17 @@
       "title": "Toma detenida",
       "page": "page-evento"
     },
+    "Op_ResultadoSinRed.dc.html": {
+      "x": 0,
+      "y": 4980,
+      "w": 1280,
+      "h": 800,
+      "title": "Resultado sin internet",
+      "page": "page-evento"
+    },
     "Op_V_Registro.dc.html": {
       "x": 0,
-      "y": 5260,
+      "y": 6180,
       "w": 820,
       "h": 1180,
       "title": "Tablet vertical · registro",
@@ -435,7 +443,7 @@
     },
     "Op_V_Lista.dc.html": {
       "x": 900,
-      "y": 5260,
+      "y": 6180,
       "w": 820,
       "h": 1180,
       "title": "Tablet vertical · tema Día",
@@ -443,7 +451,7 @@
     },
     "Op_V_Cuenta.dc.html": {
       "x": 1800,
-      "y": 5260,
+      "y": 6180,
       "w": 820,
       "h": 1180,
       "title": "Tablet vertical · cuenta",
@@ -451,7 +459,7 @@
     },
     "Op_C_Registro.dc.html": {
       "x": 2700,
-      "y": 5260,
+      "y": 6180,
       "w": 390,
       "h": 844,
       "title": "Celular · registro",
@@ -459,7 +467,7 @@
     },
     "Op_C_Cuenta.dc.html": {
       "x": 3170,
-      "y": 5260,
+      "y": 6180,
       "w": 390,
       "h": 844,
       "title": "Celular · cuenta",
@@ -467,71 +475,95 @@
     },
     "Op_C_Tomas.dc.html": {
       "x": 3640,
-      "y": 5260,
+      "y": 6180,
       "w": 390,
       "h": 844,
       "title": "Celular · tomas",
       "page": "page-evento"
     },
-    "Inv_Preparando.dc.html": {
+    "Inv_QR_1.dc.html": {
       "x": 0,
-      "y": 6840,
+      "y": 7760,
       "w": 390,
       "h": 844,
-      "title": "Preparando",
+      "title": "1 · Si todavía se está armando",
       "page": "page-evento"
     },
-    "Inv_Listo.dc.html": {
+    "Inv_QR_2.dc.html": {
       "x": 470,
-      "y": 6840,
+      "y": 7760,
       "w": 390,
       "h": 844,
-      "title": "Video listo",
+      "title": "2 · Aparece solo al terminar",
       "page": "page-evento"
     },
-    "Inv_Buscar.dc.html": {
+    "Inv_Correo_1.dc.html": {
+      "x": 0,
+      "y": 9004,
+      "w": 390,
+      "h": 844,
+      "title": "1 · El correo",
+      "page": "page-evento"
+    },
+    "Inv_Correo_2.dc.html": {
+      "x": 470,
+      "y": 9004,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Toca Ver mi video",
+      "page": "page-evento"
+    },
+    "Inv_Correo_PC.dc.html": {
       "x": 940,
-      "y": 6840,
-      "w": 390,
-      "h": 844,
-      "title": "Encuentra tu video",
-      "page": "page-evento"
-    },
-    "Inv_Revisa.dc.html": {
-      "x": 1410,
-      "y": 6840,
-      "w": 390,
-      "h": 844,
-      "title": "Enlace enviado",
-      "page": "page-evento"
-    },
-    "Inv_Respaldo.dc.html": {
-      "x": 1880,
-      "y": 6840,
-      "w": 390,
-      "h": 844,
-      "title": "Respaldo por el wifi del evento",
-      "page": "page-evento"
-    },
-    "Inv_NoDisponible.dc.html": {
-      "x": 2350,
-      "y": 6840,
-      "w": 390,
-      "h": 844,
-      "title": "No disponible",
-      "page": "page-evento"
-    },
-    "Inv_PC.dc.html": {
-      "x": 2820,
-      "y": 6840,
+      "y": 9004,
       "w": 1280,
       "h": 800,
-      "title": "Video listo, en computadora",
+      "title": "2 · Lo mismo, en computadora",
+      "page": "page-evento"
+    },
+    "Inv_Perdido_1.dc.html": {
+      "x": 0,
+      "y": 10248,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Escribe su correo",
+      "page": "page-evento"
+    },
+    "Inv_Perdido_2.dc.html": {
+      "x": 470,
+      "y": 10248,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Se lo enviamos",
+      "page": "page-evento"
+    },
+    "Inv_Perdido_3.dc.html": {
+      "x": 940,
+      "y": 10248,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Le llega el mismo correo",
+      "page": "page-evento"
+    },
+    "Inv_SinInternet.dc.html": {
+      "x": 0,
+      "y": 11492,
+      "w": 390,
+      "h": 844,
+      "title": "El evento no tiene internet",
+      "page": "page-evento"
+    },
+    "Inv_Vencido.dc.html": {
+      "x": 470,
+      "y": 11492,
+      "w": 390,
+      "h": 844,
+      "title": "El video ya venció",
       "page": "page-evento"
     },
     "Pan_Acceso.dc.html": {
       "x": 0,
-      "y": 8084,
+      "y": 12736,
       "w": 1440,
       "h": 900,
       "title": "Acceso del panel",
@@ -539,7 +571,7 @@
     },
     "Pan_Eventos.dc.html": {
       "x": 1520,
-      "y": 8084,
+      "y": 12736,
       "w": 1440,
       "h": 900,
       "title": "Eventos",
@@ -547,7 +579,7 @@
     },
     "Pan_Nuevo.dc.html": {
       "x": 3040,
-      "y": 8084,
+      "y": 12736,
       "w": 1440,
       "h": 900,
       "title": "Nuevo evento",
@@ -555,7 +587,7 @@
     },
     "Pan_Estilo.dc.html": {
       "x": 0,
-      "y": 9104,
+      "y": 13756,
       "w": 1440,
       "h": 1280,
       "title": "Evento · estilo del video",
@@ -563,7 +595,7 @@
     },
     "Pan_EvMovs.dc.html": {
       "x": 1520,
-      "y": 9104,
+      "y": 13756,
       "w": 1440,
       "h": 900,
       "title": "Evento · movimientos",
@@ -571,7 +603,7 @@
     },
     "Pan_EvTomas.dc.html": {
       "x": 3040,
-      "y": 9104,
+      "y": 13756,
       "w": 1440,
       "h": 900,
       "title": "Evento · tomas",
@@ -579,7 +611,7 @@
     },
     "Pan_EvDatos.dc.html": {
       "x": 0,
-      "y": 10504,
+      "y": 15156,
       "w": 1440,
       "h": 1060,
       "title": "Evento · datos",
@@ -587,7 +619,7 @@
     },
     "Pan_Movimientos.dc.html": {
       "x": 1520,
-      "y": 10504,
+      "y": 15156,
       "w": 1440,
       "h": 900,
       "title": "Movimientos",
@@ -595,7 +627,7 @@
     },
     "Pan_Equipos.dc.html": {
       "x": 3040,
-      "y": 10504,
+      "y": 15156,
       "w": 1440,
       "h": 900,
       "title": "Equipos",
@@ -603,7 +635,7 @@
     },
     "Pan_C_Eventos.dc.html": {
       "x": 0,
-      "y": 11684,
+      "y": 16336,
       "w": 390,
       "h": 844,
       "title": "Celular · eventos",
@@ -611,7 +643,7 @@
     },
     "Pan_C_Estilo.dc.html": {
       "x": 470,
-      "y": 11684,
+      "y": 16336,
       "w": 390,
       "h": 844,
       "title": "Celular · estilo",
@@ -666,19 +698,23 @@
     "Op_Corregir.dc.html",
     "Op_Fallo.dc.html",
     "Op_Detenida.dc.html",
+    "Op_ResultadoSinRed.dc.html",
     "Op_V_Registro.dc.html",
     "Op_V_Lista.dc.html",
     "Op_V_Cuenta.dc.html",
     "Op_C_Registro.dc.html",
     "Op_C_Cuenta.dc.html",
     "Op_C_Tomas.dc.html",
-    "Inv_Preparando.dc.html",
-    "Inv_Listo.dc.html",
-    "Inv_Buscar.dc.html",
-    "Inv_Revisa.dc.html",
-    "Inv_Respaldo.dc.html",
-    "Inv_NoDisponible.dc.html",
-    "Inv_PC.dc.html",
+    "Inv_QR_1.dc.html",
+    "Inv_QR_2.dc.html",
+    "Inv_Correo_1.dc.html",
+    "Inv_Correo_2.dc.html",
+    "Inv_Correo_PC.dc.html",
+    "Inv_Perdido_1.dc.html",
+    "Inv_Perdido_2.dc.html",
+    "Inv_Perdido_3.dc.html",
+    "Inv_SinInternet.dc.html",
+    "Inv_Vencido.dc.html",
     "Pan_Acceso.dc.html",
     "Pan_Eventos.dc.html",
     "Pan_Nuevo.dc.html",
@@ -758,7 +794,7 @@
     "titulo-grupo1": {
       "kind": "title1",
       "x": 0,
-      "y": 4980,
+      "y": 5900,
       "w": 240,
       "maxW": 4300,
       "text": "El operador en otros tamaños",
@@ -767,16 +803,43 @@
     "titulo-grupo2": {
       "kind": "title1",
       "x": 0,
-      "y": 6560,
+      "y": 7480,
       "w": 240,
       "maxW": 4300,
-      "text": "Celular del invitado",
+      "text": "Invitado, camino 1: escanea el QR de la tablet, sin escribir nada",
       "page": "page-evento"
     },
     "titulo-grupo3": {
       "kind": "title1",
       "x": 0,
-      "y": 7804,
+      "y": 8724,
+      "w": 240,
+      "maxW": 4300,
+      "text": "Invitado, camino 2: abre el correo que le llega",
+      "page": "page-evento"
+    },
+    "titulo-grupo4": {
+      "kind": "title1",
+      "x": 0,
+      "y": 9968,
+      "w": 240,
+      "maxW": 4300,
+      "text": "Invitado, camino 3: perdió el enlace y entra a glam.datzoncompany.com",
+      "page": "page-evento"
+    },
+    "titulo-grupo5": {
+      "kind": "title1",
+      "x": 0,
+      "y": 11212,
+      "w": 240,
+      "maxW": 4300,
+      "text": "Invitado, casos especiales",
+      "page": "page-evento"
+    },
+    "titulo-grupo6": {
+      "kind": "title1",
+      "x": 0,
+      "y": 12456,
       "w": 240,
       "maxW": 4300,
       "text": "Panel de administración",
@@ -788,8 +851,8 @@
       "title": "Datzon Eventos",
       "namespace": "datzon-eventos",
       "artifact": "https://claude.ai/artifact/LrersEkZ6VgjwJb97Y3c6M",
-      "version": "1798226182-0ff4",
-      "copiedAt": "2026-12-25T19:42:52Z"
+      "version": "1798227912-969d",
+      "copiedAt": "2026-12-25T19:58:09Z"
     }
   ]
 }

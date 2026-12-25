@@ -17,13 +17,18 @@ GRUPOS=[
  ('Op_Acceso','Operador','login','',T,'Acceso del operador'),('Op_Inicio','Operador','inicio','',T,'Elegir evento'),('Op_Registro','Operador','registro','',T,'Registrar invitado'),
  ('Op_Lista','Operador','lista','',T,'Listos para grabar'),('Op_Cuenta','Operador','cuenta','',T,'Cuenta regresiva'),('Op_Accion','Operador','accion','',T,'El brazo se mueve'),
  ('Op_Guardando','Operador','guardando','',T,'Guardando el clip'),('Op_Resultado','Operador','resultado','',T,'Resultado y QR'),('Op_Tomas','Operador','tomas','escenario="sin internet"',T,'Tomas del evento, sin internet'),
- ('Op_Corregir','Operador','corregir','',T,'Corregir correo y reenviar'),('Op_Fallo','Operador','fallo','',T,'La cámara no confirmó'),('Op_Detenida','Operador','detenida','',T,'Toma detenida')]),
+ ('Op_Corregir','Operador','corregir','',T,'Corregir o reenviar'),('Op_Fallo','Operador','fallo','',T,'La cámara no confirmó'),('Op_Detenida','Operador','detenida','',T,'Toma detenida'),('Op_ResultadoSinRed','Operador','resultado','escenario="sin internet"',T,'Resultado sin internet')]),
 ('El operador en otros tamaños',6,[
  ('Op_V_Registro','Operador','registro','',V,'Tablet vertical · registro'),('Op_V_Lista','Operador','lista','tema="día"',V,'Tablet vertical · tema Día'),('Op_V_Cuenta','Operador','cuenta','',V,'Tablet vertical · cuenta'),
  ('Op_C_Registro','Operador','registro','',C,'Celular · registro'),('Op_C_Cuenta','Operador','cuenta','',C,'Celular · cuenta'),('Op_C_Tomas','Operador','tomas','',C,'Celular · tomas')]),
-('Celular del invitado',7,[
- ('Inv_Preparando','Invitado','preparando','',C,'Preparando'),('Inv_Listo','Invitado','listo','',C,'Video listo'),('Inv_Buscar','Invitado','buscar','',C,'Encuentra tu video'),('Inv_Revisa','Invitado','revisa','',C,'Enlace enviado'),
- ('Inv_Respaldo','Invitado','respaldo','',C,'Respaldo por el wifi del evento'),('Inv_NoDisponible','Invitado','nodisponible','',C,'No disponible'),('Inv_PC','Invitado','listo','',T,'Video listo, en computadora')]),
+('Invitado, camino 1: escanea el QR de la tablet, sin escribir nada',3,[
+ ('Inv_QR_1','Invitado','preparando','',C,'1 · Si todavía se está armando'),('Inv_QR_2','Invitado','listo','',C,'2 · Aparece solo al terminar')]),
+('Invitado, camino 2: abre el correo que le llega',3,[
+ ('Inv_Correo_1','Invitado','mensaje','',C,'1 · El correo'),('Inv_Correo_2','Invitado','listo','',C,'2 · Toca Ver mi video'),('Inv_Correo_PC','Invitado','listo','',T,'2 · Lo mismo, en computadora')]),
+('Invitado, camino 3: perdió el enlace y entra a glam.datzoncompany.com',3,[
+ ('Inv_Perdido_1','Invitado','buscar','',C,'1 · Escribe su correo'),('Inv_Perdido_2','Invitado','revisa','',C,'2 · Se lo enviamos'),('Inv_Perdido_3','Invitado','mensaje','',C,'3 · Le llega el mismo correo')]),
+('Invitado, casos especiales',3,[
+ ('Inv_SinInternet','Invitado','respaldo','',C,'El evento no tiene internet'),('Inv_Vencido','Invitado','nodisponible','',C,'El video ya venció')]),
 ('Panel de administración',3,[
  ('Pan_Acceso','Panel','login','',L,'Acceso del panel'),('Pan_Eventos','Panel','eventos','',L,'Eventos'),('Pan_Nuevo','Panel','nuevo','',L,'Nuevo evento'),
  ('Pan_Estilo','Panel','evento/Estilo','zona="{{ true }}"',(1440,1280),'Evento · estilo del video'),('Pan_EvMovs','Panel','evento/Movimientos','',L,'Evento · movimientos'),('Pan_EvTomas','Panel','evento/Tomas','',L,'Evento · tomas'),

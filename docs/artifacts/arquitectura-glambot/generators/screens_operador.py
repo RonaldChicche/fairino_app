@@ -45,7 +45,7 @@ espera=wait('Un segundo','La cámara todavía no confirma que graba. El brazo no
 guardando=wait('Guardando','Bajamos el video de la cámara a este equipo y revisamos la copia. Ya pueden salir de la zona.','')
 
 resultado=f'''<main class="dz-main" style="position:relative">{confetti(C)}<div class="dz-wrap dz-split" style="--side:400px;position:relative">
-<section class="dz-stack dz-enter" style="position:relative"><h1 class="shout" style="max-width:9ch">¡Qué tal toma!</h1><p class="body-lg" style="max-width:34ch">El código lleva directo a su video. Si lo escanean ahora, aparece ahí mismo cuando esté listo.</p>
+<section class="dz-stack dz-enter" style="position:relative"><h1 class="shout" style="max-width:9ch">¡Qué tal toma!</h1><p class="body-lg" style="max-width:34ch">{H('qrTexto')}</p>
 <span class="dz-status"><span>Video guardado<small>Copia revisada en este equipo</small></span></span><span class="dz-status" data-state="wait"><span>{H('subida')}<small>{H('destino')}</small></span></span>
 <div class="dz-actions" style="background:none"><button type="button" class="dz-btn dz-btn--lg" onClick="{H('otroInvitado')}">Siguiente invitado</button>{IF('conCorreo',f'<button type="button" class="dz-btn dz-btn--ghost" onClick="{H("corrigeUltima")}">Corregir correo</button>','true')}</div></section>
 <div class="dz-enter" style="align-self:center;justify-self:center;position:relative;width:min(100%,400px)"><div class="dz-qr" style="padding:36px 32px 28px">{qr()}<span style="font-size:20px">Escanea y mira tu video</span></div></div></div></main>'''
@@ -64,7 +64,7 @@ js='''class Component extends DCLogic {
     super(props);
     const p = props.pantalla ?? 'login', corrige = p === 'corregir';
     this.timers = [];
-    this.state = { p: corrige ? 'tomas' : p, pin: '', n: p === 'cuenta' ? 3 : 5, hecho: p === 'cuenta' ? 2.6 : 0, seg: 2.6, ev: 0, ruta: 0, fmt: 0, correo: corrige ? 'lucia@ejemplo' : ['login', 'inicio'].includes(p) ? '' : 'camila@ejemplo.com', error: '', tomas: this.tomasIniciales(), edita: corrige ? 2 : null };
+    this.state = { p: corrige ? 'tomas' : p, pin: '', n: p === 'cuenta' ? 3 : 5, hecho: p === 'cuenta' ? 2.6 : 0, seg: 2.6, ev: 0, ruta: 0, fmt: 0, correo: corrige ? 'lucia.vega@ejemplo.com' : ['login', 'inicio'].includes(p) ? '' : 'camila@ejemplo.com', error: '', tomas: this.tomasIniciales(), edita: corrige ? 2 : null };
   }
   componentDidUpdate(prev) { if (prev.pantalla !== this.props.pantalla) { this.limpia(); this.setState({ p: this.props.pantalla ?? 'login', edita: null }); } }
   componentWillUnmount() { this.limpia(); }
@@ -107,7 +107,7 @@ js='''class Component extends DCLogic {
       red: sinRed ? 'wait' : 'ok', redTexto: sinRed ? 'Sin internet' : 'Internet',
       redTitulo: sinRed ? 'Sin internet, y se puede grabar' : 'Internet suficiente',
       redDetalle: sinRed ? 'Los videos se guardan aquí y salen después' : 'Los videos salen al terminar cada toma',
-      subida: sinRed ? 'Se enviará cuando vuelva internet' : 'Subiendo a la nube', destino: prueba ? 'Es una prueba: no se envía a nadie' : 'Irá a ' + s.correo, nTomas: String(s.tomas.length),
+      subida: sinRed ? 'El correo saldrá cuando vuelva internet' : 'Subiendo a la nube', destino: prueba ? 'Es una prueba: no se envía a nadie' : 'Irá a ' + s.correo, nTomas: String(s.tomas.length), qrTexto: sinRed ? 'Sin internet, el video se entrega aquí: que se conecten al wifi del evento y escaneen el código.' : 'El código lleva directo a su video. Si lo escanean ahora, aparece ahí mismo cuando esté listo.',
       salir: () => this.ir('login'), irInicio: () => this.ir('inicio'), irTomas: () => this.ir('tomas'), irRegistro: () => this.ir('registro'),
       entrar: () => { this.setState({ correo: '' }); this.ir('registro'); }, otroInvitado: () => { this.setState({ correo: '' }); this.ir('registro'); },
       corrigeUltima: () => this.setState({ edita: s.tomas[0].id, correo: s.tomas[0].correo, error: '' }),

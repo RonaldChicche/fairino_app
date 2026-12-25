@@ -44,7 +44,7 @@ Opción grande para elegir una entre pocas: evento, movimiento o formato.
 - Siempre hay una elegida de entrada. De dos a cuatro opciones; con más, usa una lista.
 ''')
 s=lambda st,t,d='': f'<span class="dz-status" data-state="{st}"><span>{t}{f"<small>{d}</small>" if d else ""}</span></span>'
-comp('Status','Estado',96,f'<div style="{row};gap:40px">{s("ok","Cámara conectada","Batería 82 %")}{s("wait","Sin internet, y se puede grabar","Los videos salen después")}{s("fail","Correo mal escrito","Corrígelo para enviarlo")}{s("rec","Grabando")}</div>','''
+comp('Status','Estado',96,f'<div style="{row};gap:40px">{s("ok","Cámara conectada","Batería 82 %")}{s("wait","Sin internet, y se puede grabar","Los videos salen después")}{s("fail","No se pudo entregar","Corrige el correo")}{s("rec","Grabando")}</div>','''
 Marca de estado con forma, color y palabra.
 
 - Clase `dz-status` con `data-state`: `ok`, `wait`, `fail` o `rec`.
@@ -112,12 +112,12 @@ Hoja sobre la pantalla para una tarea corta, como corregir un correo.
 - Una sola tarea, con su botón principal y "Cancelar". En celular sube desde abajo.
 - Nunca se abre durante la cuenta ni el movimiento.
 ''')
-comp('Rows','Estructura',240,f'<ul class="dz-panel dz-rows" style="padding:4px 24px"><li style="--cols:70px 110px minmax(0,1fr) 210px 240px"><span class="data">21:38</span><b>Vuelta</b><span class="cut">lucia@ejemplo</span>{s("fail","Correo mal escrito")}<div class="do">{b("dz-btn--ghost dz-btn--sm","Corregir")}{b("dz-btn--ghost dz-btn--sm","Reenviar"," disabled")}</div></li><li style="--cols:70px 110px minmax(0,1fr) 210px 240px"><span class="data">21:31</span><b>Subida</b><span class="cut">renzo@ejemplo.com</span>{s("ok","Enviado")}<div class="do">{b("dz-btn--ghost dz-btn--sm","Corregir")}{b("dz-btn--ghost dz-btn--sm","Reenviar")}</div></li></ul>','''
+comp('Rows','Estructura',240,f'<ul class="dz-panel dz-rows" style="padding:4px 24px"><li style="--cols:70px 110px minmax(0,1fr) 230px 110px"><span class="data">21:38</span><b>Vuelta</b><span class="cut">lucia.vega@ejemplo.com</span>{s("fail","No se pudo entregar")}<div class="do">{b("dz-btn--ghost dz-btn--sm","Corregir")}</div></li><li style="--cols:70px 110px minmax(0,1fr) 230px 110px"><span class="data">21:31</span><b>Subida</b><span class="cut">renzo@ejemplo.com</span>{s("ok","Enviado")}<div class="do">{b("dz-btn--ghost dz-btn--sm","Corregir")}</div></li></ul>','''
 Lista de filas con acciones: tomas y eventos.
 
 - `dz-rows` en un `ul`; cada `li` define sus columnas en `--cols` y, si hace falta, las de pantalla angosta en `--cols-s`.
 - `cut` recorta un texto largo, `do` agrupa las acciones y `wide` ocupa toda la fila en angosto.
-- Una acción que no se puede hacer se ve apagada; no desaparece.
+- Una sola acción por fila. Si abre un diálogo, las variantes van adentro.
 ''')
 comp('Keypad','Formulario',420,'<div style="display:grid;gap:24px;justify-items:center;max-width:360px"><div class="dz-pin"><i data-on="true"></i><i data-on="true"></i><i></i><i></i><i></i><i></i></div><div class="dz-keys">'+''.join(f'<button type="button"{chr(32)+"style="+chr(34)+"grid-column:2"+chr(34) if k=="0" else ""}>{k}</button>' for k in "1234567890")+'<button type="button" aria-label="Borrar">←</button></div></div>','''
 Teclado del PIN del operador.
