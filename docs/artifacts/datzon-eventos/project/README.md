@@ -1,4 +1,4 @@
-Datzon Eventos es el estilo de las pantallas que se usan en un evento: la tablet del operador y el celular del invitado. Sale de la marca Datzon (Deep Space Industrial) y le sube el volumen para una fiesta. No reemplaza a la web corporativa ni al Studio.
+Datzon Eventos es el estilo de las pantallas que se usan en un evento: la del operador, en tablet o computadora; la del invitado, en su celular; y el panel de administración. Sale de la marca Datzon (Deep Space Industrial) y le sube el volumen para una fiesta. No reemplaza a la web corporativa ni al Studio.
 
 ## La idea
 
@@ -34,7 +34,7 @@ Datzon Eventos es el estilo de las pantallas que se usan en un evento: la tablet
 - Sobre `lime`, `sky` y `coral` la tinta es siempre `on-color`. Nunca texto blanco.
 - `lime` nunca es texto ni logo sobre claro: usa `lime-text`, que cambia con el tema.
 - Ningún estado se dice solo con color. Cada uno lleva su forma (círculo con visto, hoja con tres puntos, cuadrado con signo) y una palabra.
-- Los colores son de Datzon en todos los eventos. El negocio pone su logo y el nombre, sobre `plate`; no cambia la paleta.
+- Los colores de las pantallas son de Datzon en todos los eventos. El negocio pone su logo y su nombre sobre `plate`; no cambia la paleta. Su estilo completo (logo, marco y cierre) va en el video.
 
 ## Tipografía
 
@@ -49,6 +49,14 @@ Datzon Eventos es el estilo de las pantallas que se usan en un evento: la tablet
 - Lo que se toca mide `touch` o más. La acción principal y Detener miden `touch-lg` o más.
 - Sin sombras. La profundidad son capas de `bg-2`, `bg`, `surface` y `surface-2`, con borde `line`.
 
+## Tamaños
+
+- Toda pantalla se adapta de 360 px a pantalla grande. Se mide contra su contenedor (`dz-app` o `dz-page`), no contra la ventana, así que un mismo bloque sirve en cualquier sitio.
+- `dz-app` ocupa la pantalla completa y solo se desplaza el centro: operador y panel. `dz-page` crece con su contenido: invitado.
+- Dos columnas (`dz-split`) pasan a una por debajo de 1000 px. Las listas (`dz-rows`) se apilan, y un diálogo sube desde abajo por debajo de 600 px.
+- `dz-moment` acomoda la cuenta y la acción: lado a lado en horizontal, en columna en vertical. Detener y GO siempre se ven sin desplazarse.
+- La acción principal va en `dz-actions`, que se queda pegada abajo si el contenido no cabe.
+
 ## Movimiento
 
 - Una curva, `ease`. El toque dura `t-tap`, el cambio de pantalla `t-move`.
@@ -62,6 +70,7 @@ Datzon Eventos es el estilo de las pantallas que se usan en un evento: la tablet
 - **Detener** está visible durante toda la cuenta y todo el movimiento, en el mismo sitio, con la mano ya encima. No pide confirmación.
 - GO se apaga con el primer toque. Tocarlo dos veces no lanza dos tomas.
 - Después de un fallo nada se repite solo. El botón dice "Preparar otra toma", no "Reintentar".
+- Siempre hay una salida visible: "Eventos" en la barra para cambiar de evento, "Cancelar" en un diálogo. Durante la cuenta y el movimiento la única salida es Detener.
 - La pantalla no es la protección: recuerda la zona libre y el paro de emergencia, no los reemplaza.
 
 ## Iconos

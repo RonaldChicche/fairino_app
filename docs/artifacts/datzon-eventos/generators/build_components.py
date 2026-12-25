@@ -2,8 +2,8 @@
 import sys, re
 from pathlib import Path
 H=Path(__file__).resolve().parent; P=H.parent/'project/components'
-sys.path.insert(0,str(H.parent.parent/'arquitectura-glambot/generators')); import build_screens
-g=vars(build_screens)
+sys.path.insert(0,str(H.parent.parent/'arquitectura-glambot/generators')); import screens_lib
+g=vars(screens_lib)
 iso,qr,person,F,STOP,SHARE,DOWN,CHAT,PLAY=[g[k] for k in('iso','qr','person','F','STOP','SHARE','DOWN','CHAT','PLAY')]
 gs=re.sub(r'\{\{[^}]*\}\}','',g['gscene'])
 row='display:flex;flex-wrap:wrap;gap:16px;align-items:center'
@@ -104,6 +104,41 @@ Personajes hechos con el punto, el trazo y el corte del isotipo.
 - La cabeza es el punto, el cuerpo es el corte y los brazos son el trazo. No se agregan caras, ropa ni otros objetos.
 - Tres poses: brazo derecho, brazo izquierdo y los dos arriba. Son siempre un grupo celebrando.
 - Van donde no hay un video real que mostrar: la espera, la acción y los avisos. Nunca tapan ni decoran el video del invitado.
+''')
+comp('Dialog','Estructura',420,'<div class="dz-veil" style="position:static;min-height:372px"><dialog open class="dz-dialog"><h2 class="title-sm">Corregir el correo</h2><p class="body">Toma de las <span class="data">21:38</span>, Vuelta.</p><div class="dz-input"><label for="dg">Correo del invitado</label><input id="dg" type="email" value="lucia@gmail.com"></div><div class="dz-foot"><button type="button" class="dz-btn">Guardar y reenviar</button><button type="button" class="dz-btn dz-btn--ghost">Cancelar</button></div></dialog></div>','''
+Hoja sobre la pantalla para una tarea corta, como corregir un correo.
+
+- `dz-veil` cubre la pantalla y `dz-dialog` es la hoja. En código real usa `dialog` con `showModal()`: así el foco y la tecla Escape funcionan solos.
+- Una sola tarea, con su botón principal y "Cancelar". En celular sube desde abajo.
+- Nunca se abre durante la cuenta ni el movimiento.
+''')
+comp('Rows','Estructura',240,f'<ul class="dz-panel dz-rows" style="padding:4px 24px"><li style="--cols:70px 110px minmax(0,1fr) 210px 240px"><span class="data">21:38</span><b>Vuelta</b><span class="cut">lucia@ejemplo</span>{s("fail","Correo mal escrito")}<div class="do">{b("dz-btn--ghost dz-btn--sm","Corregir")}{b("dz-btn--ghost dz-btn--sm","Reenviar"," disabled")}</div></li><li style="--cols:70px 110px minmax(0,1fr) 210px 240px"><span class="data">21:31</span><b>Subida</b><span class="cut">renzo@ejemplo.com</span>{s("ok","Enviado")}<div class="do">{b("dz-btn--ghost dz-btn--sm","Corregir")}{b("dz-btn--ghost dz-btn--sm","Reenviar")}</div></li></ul>','''
+Lista de filas con acciones: tomas y eventos.
+
+- `dz-rows` en un `ul`; cada `li` define sus columnas en `--cols` y, si hace falta, las de pantalla angosta en `--cols-s`.
+- `cut` recorta un texto largo, `do` agrupa las acciones y `wide` ocupa toda la fila en angosto.
+- Una acción que no se puede hacer se ve apagada; no desaparece.
+''')
+comp('Keypad','Formulario',420,'<div style="display:grid;gap:24px;justify-items:center;max-width:360px"><div class="dz-pin"><i data-on="true"></i><i data-on="true"></i><i></i><i></i><i></i><i></i></div><div class="dz-keys">'+''.join(f'<button type="button"{chr(32)+"style="+chr(34)+"grid-column:2"+chr(34) if k=="0" else ""}>{k}</button>' for k in "1234567890")+'<button type="button" aria-label="Borrar">←</button></div></div>','''
+Teclado del PIN del operador.
+
+- `dz-pin` muestra cuántos números van, nunca cuáles. `dz-keys` son las teclas, de 72 px.
+- También acepta el teclado de la computadora.
+- El PIN no se guarda en el navegador ni aparece en registros. Los intentos fallidos se frenan en el equipo, no en la pantalla.
+''')
+comp('Upload','Formulario',290,'<div style="display:grid;gap:16px"><div class="dz-upload" data-state="ok"><span class="thumb"><b style="letter-spacing:.06em;font-size:14px">AURORA</b></span><span><b style="font-size:20px;font-weight:600">Logo</b><small>PNG con fondo transparente</small></span><span class="act" style="font-weight:600;color:var(--lime-text)">Cambiar</span><input type="file" aria-label="Subir logo"></div><div class="dz-upload"><span class="thumb"></span><span><b style="font-size:20px;font-weight:600">Marco</b><small>PNG vertical de 1080 × 1920</small></span><span class="act" style="font-weight:600;color:var(--lime-text)">Subir</span><input type="file" aria-label="Subir marco"></div></div>','''
+Fila para subir un archivo: toda la fila se toca o recibe el archivo arrastrado.
+
+- Clase `dz-upload` con `thumb`, nombre y formato pedido, `act` y el `input` de archivo encima. `data-state="ok"` cuando ya hay uno.
+- El cuadriculado de `thumb` deja ver si un PNG es transparente.
+- Dice antes qué formato y tamaño acepta. Si el archivo no sirve, el error dice qué cambiar.
+''')
+comp('Choices','Formulario',240,'<div style="display:grid;gap:20px;justify-items:start"><div class="dz-tabs" role="tablist" style="width:100%"><button type="button" role="tab" aria-selected="true">Estilo</button><button type="button" role="tab" aria-selected="false">Movimientos</button><button type="button" role="tab" aria-selected="false">Tomas</button></div><div class="dz-seg"><button type="button" aria-pressed="false">2 veces</button><button type="button" aria-pressed="true">4 veces</button><button type="button" aria-pressed="false">5 veces</button></div><button type="button" class="dz-switch" role="switch" aria-checked="true">Disponible para los eventos</button></div>','''
+Pestañas, elección corta e interruptor, para el panel de administración.
+
+- `dz-tabs` cambia de sección, `dz-seg` elige un valor entre pocos y `dz-switch` prende o apaga algo al instante.
+- El estado va en `aria-selected`, `aria-pressed` o `aria-checked`; el estilo sale de ahí.
+- Para elegir evento o movimiento en la tablet usa `dz-option`, que es más grande.
 ''')
 (P/'Cover').mkdir(exist_ok=True)
 (P/'Cover/preview.html').write_text(f'''<!-- @dsCard height=320 -->

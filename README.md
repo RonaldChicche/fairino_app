@@ -35,7 +35,7 @@ Las carpetas vacías llevan `.gitkeep` solo para que git las conserve.
 
 | Archivo | Estado | Contenido | Referencia en Notion |
 |---|---|---|---|
-| `artifacts/arquitectura-glambot/` | Creado | Canvas con seis páginas: arquitectura en AWS, pantallas del evento (operador e invitado), entrega de videos, pantallas de la app (Studio), datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D53 |
+| `artifacts/arquitectura-glambot/` | Creado | Canvas con seis páginas: arquitectura en AWS, pantallas del evento (operador, invitado y panel), entrega de videos, pantallas de la app (Studio), datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D53 |
 | `artifacts/datzon-eventos/` | Creado | Sistema de diseño de las pantallas del evento: reglas, colores, tipografías, componentes en CSS puro y logos | D29, D50, D53 |
 | `architecture.excalidraw` | Superado | Vista anterior de la arquitectura. La reemplaza el artifact (D29); se borra | D1–D25 |
 | `session-state-machine.mmd` | Creado | Secuencia y estados de una toma, incluidos los fallos a mitad de camino | A1, D37 |

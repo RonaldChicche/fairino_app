@@ -1,6 +1,6 @@
 # Artifact: Datzon Eventos
 
-Sistema de diseño de las pantallas del evento: tablet del operador y celular del invitado. Copia versionada del artifact (D29).
+Sistema de diseño de las pantallas del evento: operador (tablet o computadora), invitado (celular) y panel de administración. Copia versionada del artifact (D29).
 
 - **Enlace:** https://claude.ai/artifact/LrersEkZ6VgjwJb97Y3c6M (privado; se comparte desde su menú Share)
 - **Reglas de uso:** [`project/README.md`](project/README.md). Es lo primero que debe leer quien construya una pantalla.

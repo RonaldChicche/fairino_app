@@ -127,10 +127,14 @@ S['events'] = ('Un evento de un negocio, para una campaña. Agrupa y separa toda
     ('business_id', 'uuid', 'FK', 'Negocio que contrata el evento.', 'b71e09c4…'),
     ('campaign_name', 'text', '', 'Campaña o nombre del evento. Un negocio puede tener varias.', 'Lanzamiento de verano'),
     ('logo_bucket_key', 'text', '', 'Logo o imagen de la campaña en S3. Se coloca en el video (D46).', 'logos/9f1c2a7e.png'),
-    ('starts_at', 'timestamptz', '', 'Cuándo empieza. Entre el inicio y el fin, la web avisa si el edge deja de dar señal (D43).', '2026-11-14 18:00'),
-    ('ends_at', 'timestamptz', '', 'Cuándo termina. Desde aquí se cuenta el plazo de borrado.', '2026-11-14 23:30'),
+    ('frame_bucket_key', 'text', '', 'Marco en PNG que va encima del video. Puede quedar vacío (D56).', 'marcos/9f1c2a7e.png'),
+    ('outro_bucket_key', 'text', '', 'Video corto de cierre que va al final. Puede quedar vacío (D56).', 'cierres/9f1c2a7e.mp4'),
+    ('logo_position', 'text', '', 'Esquina del logo: top_left, top_right, bottom_left o bottom_right (D56).', 'top_left'),
+    ('logo_width_percent', 'int', '', 'Ancho del logo, en porcentaje del ancho del video (D56).', '34'),
+    ('starts_at', 'timestamptz', '', 'Inicio previsto. Es una guía: nunca impide grabar (D57). Puede quedar vacío.', '2026-11-14 18:00'),
+    ('ends_at', 'timestamptz', '', 'Fin previsto. También es solo una guía (D57).', '2026-11-14 23:30'),
     ('status', 'text', '', 'Si el evento sigue abierto o ya se cerró. Valores: active, closed.', 'active'),
-    ('retention_days', 'int', '', 'Días que se guardan los datos después del evento. Vacío usa el valor global. Solo puede acortarlo (D47).', '7'),
+    ('retention_days', 'int', '', 'Días que se guarda cada toma desde que se grabó (D57). Vacío usa el valor global. Solo puede acortarlo (D47).', '7'),
     ('created_at', 'timestamptz', '', 'Cuándo se creó la fila.', '2026-10-24 18:02'),
 ])
 S['event_guests'] = ('Una persona que se tomó un video en un evento. Se identifica solo por su correo (D30).', [
@@ -149,7 +153,7 @@ S['sessions'] = ('Una toma, de principio a fin. Es la entidad central: une event
     ('edge_device_id', 'uuid', 'FK', 'Equipo edge que hizo la toma.', 'aa13c7e0…'),
     ('process_status', 'text', '', 'En qué paso va la toma, con los estados de D37: requested, camera_starting, recording_confirmed, moving, finishing, rendering, done, failed o aborted. Falta ajustarlos al render en la nube.', 'done'),
     ('failure_reason', 'text', '', 'Motivo cuando process_status es failed. Vacío si todo salió bien.', 'camera_not_recording'),
-    ('taken_at', 'timestamptz', '', 'Momento en que se hizo la toma.', '2026-11-14 21:07'),
+    ('taken_at', 'timestamptz', '', 'Momento en que se hizo la toma. Desde aquí se cuenta el plazo de borrado (D57).', '2026-11-14 21:07'),
     ('video_upload_status', 'text', '', 'Si el edge ya subió su archivo a S3: pending, uploading, done o failed. Es el crudo o, si se renderizó en el local, el final.', 'done'),
     ('raw_bucket_key', 'text', '', 'Ubicación del crudo en S3. El archivo se borra al día siguiente (D40).', 'raw/c04e91ab.mp4'),
     ('render_status', 'text', '', 'Cómo va el render: pending, rendering, done o failed. El correo sale cuando llega a done.', 'done'),
@@ -345,7 +349,7 @@ TERMS = [
     ('Envío de correo', 'email_deliveries', 'Cada intento de mandar el enlace de un video. Un reenvío es otra fila. Nunca guarda la dirección (regla 4).', 'La web, al enviar o reenviar.', 'Postgres.'),
     ('Código para compartir', 'sessions.share_code', 'El código aleatorio de la URL y del QR, por ejemplo /v/k3f9x2m7qa. Nunca es un contador ni se deriva de uno (regla 5).', 'El edge, al crear la toma, para mostrar el QR aunque no haya internet.', 'Columna de sessions.'),
     ('Ubicación en el bucket', 'video_bucket_key', 'El nombre del video final dentro de S3. La base guarda solo este nombre; el archivo vive en S3.', 'Lambda, al terminar el render.', 'S3 guarda el archivo; Postgres guarda el nombre.'),
-    ('Retención', 'retention_days', 'Cuántos días se guardan los datos después del evento: se define en un solo lugar. Al vencer se borra todo: videos, correos y tomas (D47).', 'Tú, en el panel de administración.', 'events y app_settings.'),
+    ('Retención', 'retention_days', 'Cuántos días se guarda cada toma desde que se grabó (D57): se define en un solo lugar. Al vencer se borra todo: videos, correos y tomas (D47).', 'Tú, en el panel de administración.', 'events y app_settings.'),
     ('Señal de vida', 'last_seen_at', 'Aviso que manda el vigilante cada 15 segundos con el estado del equipo. Si se corta durante un evento, la web lo muestra y avisa por correo (D43).', 'El vigilante del edge.', 'edge_devices.'),
 ]
 cols = [(16, 200), (232, 480), (728, 250), (994, 302)]
@@ -421,7 +425,7 @@ save('Datos_Uso.dc.html', 'Cómo se usa el sistema de datos', 1440, H_USO, body,
 # ---------- 8. Limpieza diaria ----------
 STEPS = [
     ('1 · Corre una vez al día', 'EventBridge lanza la limpieza a una hora fija de la noche. La ejecuta un endpoint de la web.', ''),
-    ('2 · Busca eventos vencidos', 'Son los eventos donde ends_at más retention_days (o el valor global) ya pasó.', 'lee `events`'),
+    ('2 · Busca tomas vencidas', 'Son las tomas donde taken_at más retention_days del evento (o el valor global) ya pasó. La fecha del evento no cuenta (D57).', 'lee `sessions` y `events`'),
     ('3 · Borra todo', 'Primero borra los videos en S3 y después las tomas, los invitados y los envíos de correo. Así un fallo a mitad no deja videos sin dueño: al día siguiente se retoma.', 'toca S3, `sessions`, `event_guests` y `email_deliveries`'),
     ('4 · Borra en el edge', 'La computadora del evento aplica el mismo plazo a sus videos, correos y tomas locales, aunque no tenga internet.', 'toca el disco del edge'),
 ]
@@ -457,7 +461,7 @@ for i, s in enumerate(side):
     body += box(x, y, sw, sh + 28, t, bg='#e9edfa', border='1px solid #bac6eb')
 H_LIMPIEZA = y + sh + 28 + 56
 save('Datos_Limpieza.dc.html', 'Limpieza diaria', 1440, H_LIMPIEZA, body,
-     'Cómo se borran los datos de un evento al vencer su plazo (D47). No se conserva nada del invitado.')
+     'Cómo se borra cada toma al vencer su plazo (D47, D57). No se conserva nada del invitado.')
 
 # ---------- 9. Acceso ----------
 ROWS = [
