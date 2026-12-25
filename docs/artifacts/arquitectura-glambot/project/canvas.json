@@ -121,15 +121,15 @@
     },
     "Aws_Arquitectura.dc.html": {
       "x": 0,
-      "y": 0,
+      "y": 1204,
       "w": 2176,
       "h": 1424,
-      "title": "Arquitectura con AWS",
+      "title": "Nivel 2 · Arquitectura en AWS",
       "page": "page-aws"
     },
     "Aws_Cambios.dc.html": {
       "x": 2256,
-      "y": 0,
+      "y": 1204,
       "w": 1440,
       "h": 1160,
       "title": "Cambios y costos",
@@ -137,7 +137,7 @@
     },
     "Aws_Monitoreo.dc.html": {
       "x": 0,
-      "y": 1544,
+      "y": 5592,
       "w": 2176,
       "h": 1064,
       "title": "Monitoreo",
@@ -145,7 +145,7 @@
     },
     "Aws_Vigilancia.dc.html": {
       "x": 2256,
-      "y": 1544,
+      "y": 5592,
       "w": 1440,
       "h": 1104,
       "title": "Qué se vigila",
@@ -238,9 +238,76 @@
       "h": 1192,
       "title": "Resiliencia",
       "page": "page-patrones"
+    },
+    "C4_Contexto.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2176,
+      "h": 960,
+      "title": "Nivel 1 · Contexto",
+      "page": "page-aws"
+    },
+    "C4_Pendientes.dc.html": {
+      "x": 2256,
+      "y": 0,
+      "w": 1440,
+      "h": 1084,
+      "title": "Lo que no cuadra",
+      "page": "page-aws"
+    },
+    "C4_Edge.dc.html": {
+      "x": 0,
+      "y": 2748,
+      "w": 2176,
+      "h": 992,
+      "title": "Nivel 3 · Componentes del edge",
+      "page": "page-aws"
+    },
+    "C4_Contrato.dc.html": {
+      "x": 2256,
+      "y": 2748,
+      "w": 1440,
+      "h": 740,
+      "title": "Contrato edge y nube",
+      "page": "page-aws"
+    },
+    "C4_Toma.dc.html": {
+      "x": 0,
+      "y": 3860,
+      "w": 2176,
+      "h": 764,
+      "title": "Recorrido de una toma",
+      "page": "page-aws"
+    },
+    "C4_Red.dc.html": {
+      "x": 2256,
+      "y": 3860,
+      "w": 1440,
+      "h": 860,
+      "title": "Conexiones y computadora",
+      "page": "page-aws"
+    },
+    "C4_Pantallas.dc.html": {
+      "x": 0,
+      "y": 4840,
+      "w": 2176,
+      "h": 632,
+      "title": "Mapa de pantallas",
+      "page": "page-aws"
     }
   },
   "order": [
+    "C4_Contexto.dc.html",
+    "C4_Pendientes.dc.html",
+    "Aws_Arquitectura.dc.html",
+    "Aws_Cambios.dc.html",
+    "C4_Edge.dc.html",
+    "C4_Contrato.dc.html",
+    "C4_Toma.dc.html",
+    "C4_Red.dc.html",
+    "C4_Pantallas.dc.html",
+    "Aws_Monitoreo.dc.html",
+    "Aws_Vigilancia.dc.html",
     "Recorrido.dc.html",
     "Servidores.dc.html",
     "Edicion.dc.html",
@@ -251,10 +318,6 @@
     "Brazo.dc.html",
     "Ruta.dc.html",
     "Toma.dc.html",
-    "Aws_Arquitectura.dc.html",
-    "Aws_Cambios.dc.html",
-    "Aws_Monitoreo.dc.html",
-    "Aws_Vigilancia.dc.html",
     "Datos_Modelo.dc.html",
     "Datos_Glosario.dc.html",
     "Datos_Columnas1.dc.html",
@@ -308,7 +371,7 @@
       "kind": "title1",
       "maxW": 3696,
       "page": "page-aws",
-      "text": "Arquitectura en AWS",
+      "text": "Arquitectura por niveles",
       "w": 240,
       "x": 0,
       "y": -280

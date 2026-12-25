@@ -114,7 +114,7 @@ y += 24
 cards = [
     '**¿Circuit breaker?**\nSí, uno pequeño y solo en `uploader/`. El router 4G va y viene: tras unos fallos seguidos la cola se pausa y prueba con una sola petición cada cierto tiempo. Son unas 20 líneas, sin librería.\nEn robot y cámara no se usa: se falla hacia el estado seguro. En correo y web no hace falta con un solo llamador y poco volumen.',
     '**A cuidar en un sistema de dos nodos**\nUna subida vieja no pisa un estado nuevo: el estado solo avanza.\nEl correo se envía solo cuando el render terminó (`render_status = done`).\nTras N intentos, un elemento imposible de subir pasa a `failed`.\nLa tablet muestra subidas pendientes y fallidas.\nSe propone guardar `received_at` con la hora del servidor, por si el reloj del edge está mal.',
-    '**Estado**\nDecidido: candado e idempotencia (D16), breaker y espera creciente (D35), render en la nube con respaldo local (D40).\nPor construir: la cola, y que los ID de las tomas sobrevivan a un reinicio (C10). Hoy solo están en memoria.\nSin verificar: si el servicio de correo ofrece clave de idempotencia. Si no, el estado en `email_deliveries` evita el doble envío.',
+    '**Estado**\nDecidido: candado e idempotencia (D16), breaker y espera creciente (D35), render en la nube con respaldo local (D40).\nPor construir: la cola, y que los ID de las tomas sobrevivan a un reinicio (C10). Hoy solo están en memoria.\nResend acepta una clave de idempotencia durante 24 horas: evita el doble envío junto con el estado en `email_deliveries`.',
 ]
 s, ch = card_row(y, cards, gap=16)
 body += s

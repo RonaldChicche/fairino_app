@@ -85,8 +85,8 @@ b+=[A('De la tablet al servidor local, por el wifi del edge',[(248,464),(359,464
  A('Del paro de emergencia al brazo, sin pasar por el software',[(168,816),(168,745)],RED,True),
  A('De la lógica de la toma a la cola de subida',[(496,744),(496,815)],TEAL),
  A('De la cola de subida al render de respaldo, solo sin internet',[(496,928),(496,1015)],TEAL,True),
- A('Del edge a la API',[(632,464),(919,464)]),
- A('De la cola de subida a los videos crudos en S3',[(632,872),(919,872)]),
+ A('De la cola de subida a la API',[(632,848),(696,848),(696,464),(919,464)]),
+ A('De la cola de subida a los videos crudos en S3',[(632,896),(919,896)]),
  A('De los crudos al render en Lambda',[(1136,872),(1231,872)]),
  A('Del render a los videos finales en S3',[(1448,872),(1543,872)]),
  A('Del render a la API, video listo',[(1340,808),(1340,764),(992,764),(992,521)]),
@@ -129,18 +129,18 @@ b.append(cap(912,992,'Apoyo: sirven a todo lo demás','#7a4b00'))
 for i,(ic,t,d) in enumerate(sup):
     x=912+(i%2)*296; y=1020+(i//2)*52
     b.append(f'<div style="position: absolute; left: {x}px; top: {y}px; width: 280px; height: 44px; display: flex; gap: 10px; align-items: center; font-size: 13px; line-height: 17px">{icon(ic,36)}<span><b>{t}</b><br><span style="color: {MUTED}">{d}</span></span></div>')
-b+=[f'<h1 style="position: absolute; margin: 0; left: 64px; top: 64px; font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">Arquitectura del glambot en AWS</h1>',
- f'<div style="position: absolute; left: 64px; top: 112px; width: 740px; font-size: 16px; line-height: 24px; color: {MUTED}">Junto al robot queda solo lo que mueve el brazo y graba. El render, los videos, la web y los datos pasan a AWS. Modelo C4, nivel 2: contenedores.</div>',
+b+=[f'<h1 style="position: absolute; margin: 0; left: 64px; top: 64px; font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">Nivel 2 · Arquitectura en AWS</h1>',
+ f'<div style="position: absolute; left: 64px; top: 112px; width: 740px; font-size: 16px; line-height: 24px; color: {MUTED}">Junto al robot queda solo lo que mueve el brazo y graba. El render, los videos, la web y los datos pasan a AWS. Modelo C4: contenedores.</div>',
  f'<div style="position: absolute; left: 64px; top: 176px; width: 300px">{PROP}</div>',
  cap(88,284,'Zona del evento · en el local','#3d4b58'), cap(352,352,'Edge · computadora del evento','#0b6670'),
- f'<div style="position: absolute; left: 352px; top: 370px; width: 288px; font-size: 13px; line-height: 16px; color: #0b6670">laptop o mini PC; Raspberry Pi por probar</div>',
+ f'<div style="position: absolute; left: 352px; top: 370px; width: 288px; font-size: 13px; line-height: 16px; color: #0b6670">la que elijamos; hoy la laptop (D41)</div>',
  ph(1400,280,icon('aws',32),32), cap(1444,288,'Amazon Web Services · Virginia','#7a4b00'),
  ph(1400,352,icon('amplify',40),40), f'<div style="position: absolute; left: 1452px; top: 354px; width: 316px; font-size: 13px; line-height: 18px; color: #8a1f30"><b style="font-size: 15px">AWS Amplify</b><br>web, API y base de datos juntas</div>']
 G='#0b6670'
 b+=[lab(252,424,80,'wifi propio<br>del edge',MUTED,'center'),lab(508,536,110,'1 · pide la toma',G),lab(252,572,80,'2 · graba',G,'center'),lab(252,676,80,'3 · mueve',G,'center'),
  lab(180,772,130,'corta el movimiento','#7a1f16'),lab(508,772,120,'4 · clip crudo',G),lab(508,964,130,'solo sin internet',G),
- lab(684,404,176,'registra tomas y correos;<br>baja rutas y plantillas<br>antes del evento',BLUE,'center'),
- lab(684,828,176,'5 · sube el crudo<br>por el router 4G/5G',BLUE,'center'),
+ lab(708,600,150,'registra tomas y correos;<br>baja rutas y plantillas<br>antes del evento'),
+ lab(684,908,176,'5 · sube el crudo<br>por el router 4G/5G',BLUE,'center'),
  lab(1140,844,88,'6 · avisa',BLUE,'center'),lab(1452,844,88,'7 · guarda',BLUE,'center'),lab(1108,736,120,'8 · video listo',BLUE,'center'),
  lab(1080,612,140,'lee y guarda',BLUE,'center'),lab(1040,208,130,'9 · pide el correo'),lab(1352,240,80,'gestiona'),
  lab(1640,88,220,'10 · llega el correo con el enlace',BLUE,'center'),lab(1816,436,140,'11 · abre el enlace',BLUE,'center'),
@@ -186,7 +186,7 @@ body=f'''<div style="box-sizing: border-box; width: 1440px; padding: 64px; displ
 <p style="margin: 0; max-width: 900px; font-size: 16px; line-height: 24px; color: {MUTED}">La nube usa dos proveedores: AWS y Resend. Los costos son estimados con tomas de 4 segundos; una toma de 10 segundos cuesta unas 2.5 veces más de render.</p>{PROP}</div>
 {t}
 <div style="display: flex; flex-direction: column; gap: 16px"><h2 style="{H2}">Cómo lo montaríamos</h2><ol style="margin: 0; padding: 0; list-style: none; display: flex; gap: 16px">{st}</ol></div>
-<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1200px; font-size: 15px; line-height: 23px">Amplify no parece tener soporte de Terraform: se despliega con su propia herramienta. Su plan gratis puede pausar la web, así que se usa solo en pruebas (D42). Falta medir el render en Lambda de verdad y probar el edge en una Raspberry Pi. Si se cae internet en el evento, el video se renderiza en el local y sube cuando vuelva.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1200px; font-size: 15px; line-height: 23px">Amplify no parece tener soporte de Terraform: se despliega con su propia herramienta. Su plan gratis puede pausar la web, así que se usa solo en pruebas (D42). Falta medir el render en Lambda de verdad y elegir la computadora del edge. Si se cae internet en el evento, el video se renderiza en el local y sube cuando vuelva.</p></div>
 </div>'''
 page('Aws_Cambios.dc.html','Qué cambia y cuánto cuesta',1440,1160,body,'.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n')
 
@@ -250,6 +250,122 @@ body=f'''<div style="box-sizing: border-box; width: 1440px; padding: 64px; displ
 <p style="margin: 0; max-width: 1000px; font-size: 16px; line-height: 24px; color: {MUTED}">Cada registro lleva la hora, el equipo y el ID de la toma, para seguir un video de punta a punta. Nunca lleva el correo del invitado. Los límites son un punto de partida.</p>{PROP}</div>
 {t}
 <div style="display: flex; flex-direction: column; gap: 16px"><h2 style="{H2}">Qué pasa si se corta internet</h2>{c1}</div>
-<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1240px; font-size: 15px; line-height: 23px">Leer con la cámara real la batería y el espacio, que la API de GoPro sí ofrece. La señal de vida mantiene despierta la base: un evento de 8 horas gasta unas 4 de las 100 horas de capacidad gratis al mes, así que solo se envía con el edge encendido. El panel tiene hasta 25 segundos de retraso: sirve para saber qué pasa, no como protección de las personas.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1240px; font-size: 15px; line-height: 23px">La señal de vida mantiene despierta la base: un evento de 8 horas gasta unas 4 de las 100 horas de capacidad gratis al mes, así que solo se envía con el edge encendido. El panel tiene hasta 25 segundos de retraso: sirve para saber qué pasa, no como protección de las personas.</p></div>
 </div>'''
 page('Aws_Vigilancia.dc.html','Qué se vigila y cuándo avisa',1440,1104,body,'.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n')
+
+# ---- niveles C4 y revision
+CSS='.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n'
+def chip(t,c='#0b6670',bg='#e6f3f4',bd='#9bd0d4'): return f'<span style="display: inline-block; padding: 1px 8px; border: 1px solid {bd}; border-radius: 10px; font-size: 12px; line-height: 17px; font-weight: 600; color: {c}; background: {bg}; white-space: nowrap">{t}</span>'
+HECHO=chip('Hecho'); BORR=chip('Borrador','#7a4b00','#fff8ec','#f0c987'); FALTA=chip('Falta','#7a1f16','#fdecea','#f0b8b2')
+TU=chip('Decides tú','#3a4a85','#e9edfa','#bac6eb'); CONS=chip('Al construir','#3d4b58','#e8eef3','#c5d0da')
+def tabla(ws,heads,rows,width):
+    t=f'<table class="serv" style="width: {width}px; background: #ffffff; border: 1px solid #c5d0da; border-radius: 12px"><thead><tr>'+''.join(f'<th scope="col" style="width: {w}%; {td}{hs}">{h}</th>' for w,h in zip(ws,heads))+'</tr></thead><tbody>'
+    for r in rows: t+='<tr>'+f'<th scope="row" style="{td}font-weight: 700; ">{r[0]}</th>'+''.join(f'<td style="{td}">{c}</td>' for c in r[1:])+'</tr>'
+    return t+'</tbody></table>'
+def hoja(titulo,sub,partes,w=1440):
+    return f'<div style="box-sizing: border-box; width: {w}px; padding: 64px; display: flex; flex-direction: column; gap: 28px"><div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start"><h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 700">{titulo}</h1><p style="margin: 0; max-width: 1080px; font-size: 16px; line-height: 24px; color: {MUTED}">{sub}</p></div>'+''.join(partes)+'</div>'
+def seccion(t,c): return f'<div style="display: flex; flex-direction: column; gap: 16px"><h2 style="{H2}">{t}</h2>{c}</div>'
+def cab(t,s,w=1200): return [f'<h1 style="position: absolute; margin: 0; left: 64px; top: 64px; font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">{t}</h1>',f'<div style="position: absolute; left: 64px; top: 112px; width: {w}px; font-size: 16px; line-height: 24px; color: {MUTED}">{s}</div>']
+
+# nivel 1: contexto
+n=0
+b=[A('Del operador al glambot',[(440,448),(847,448)]),A('Del administrador al glambot',[(440,592),(847,592)]),A('Del glambot al invitado, entrega el video',[(1328,448),(1735,448)]),
+ A('Del glambot a Resend, pide el correo',[(1328,592),(1735,592)]),A('De Resend al invitado, manda el enlace',[(1876,544),(1876,497)]),
+ A('Del glambot al brazo',[(956,640),(956,799)],TEAL),A('Del glambot a la GoPro',[(1220,640),(1220,799)],TEAL),A('Del paro de emergencia al brazo',[(696,848),(847,848)],RED,True),
+ A('Del negocio al glambot, solo un acuerdo',[(1088,304),(1088,399)],MUTED,True)]
+b+=[card(160,400,280,96,'Operador','[Persona · tablet]','registra el correo y lanza la toma',**P),card(160,544,280,96,'Administrador','[Persona · navegador]','prepara eventos y vigila desde lejos',**P),
+ card(1736,400,280,96,'Invitado','[Persona · celular]','posa y recibe su video',**P),card(948,208,280,96,'Negocio','[Quien contrata]','da su logo; no entra al sistema (D32)',bg='#ffffff',bd='1.5px dashed #7f91cf',r=20),
+ f'<div style="position: absolute; left: 848px; top: 400px; width: 480px; height: 240px; box-sizing: border-box; padding: 24px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 24px; background: #ffffff; border: 2px solid #0e7c86; border-radius: 16px"><span><b style="font-size: 24px; line-height: 32px">Glambot</b><br>graba una toma con el brazo y la cámara, la renderiza con el logo del evento y la entrega por correo</span></div>',
+ card(1736,544,280,96,'Resend','[Servicio externo]','envía el correo',icon('resend',36,'#000000')),card(848,800,216,96,'Brazo FR10','[Robot industrial]','ejecuta rutas ya cargadas',**HW),card(1112,800,216,96,'GoPro HERO10','[Cámara]','graba en 4K a 120 fps',**HW),
+ card(416,800,280,96,'Paro de emergencia','[Botón cableado]','protege a las personas, sin software',bg='#ffffff',bd='2px solid #b42318',fg='#7a1f16',tc='#7a1f16')]
+b+=cab('Nivel 1 · Contexto','Quién usa el glambot y con qué se conecta. Es la vista más alta: el resto de niveles abre la caja del centro.')
+b+=[lab(560,420,170,'opera, en el evento',BLUE,'center'),lab(560,564,170,'administra, por internet',BLUE,'center'),lab(1440,420,190,'entrega el video',BLUE,'center'),lab(1440,564,190,'pide el correo',BLUE,'center'),lab(1888,512,120,'manda el enlace'),
+ lab(968,712,120,'elige la ruta',G),lab(1232,712,120,'graba y descarga',G),lab(724,820,96,'lo corta','#7a1f16','center'),lab(1100,344,110,'solo un acuerdo',MUTED)]
+page('C4_Contexto.dc.html','Nivel 1 · Contexto',2176,960,'\n'.join(b))
+
+# nivel 3: componentes del edge
+n=0
+b=[zone(320,184,1440,744,'#f8fafc','2px solid #0e7c86',16)]
+b+=[A('De la tablet a server',[(240,320),(863,320)],MUTED),A('De server a session',[(1024,376),(1024,447)],TEAL),A('De session a camera',[(864,492),(641,492)],TEAL),A('De session a robot',[(864,596),(641,596)],TEAL),
+ A('De camera a la GoPro',[(352,492),(241,492)],TEAL),A('De robot al brazo',[(352,596),(241,596)],TEAL),A('De session al disco',[(1024,640),(1024,711)],TEAL),
+ A('Del disco a uploader',[(1184,768),(1304,768),(1304,320),(1423,320)],TEAL),A('De uploader a render, solo sin internet',[(1576,376),(1576,447)],TEAL,True),
+ A('De uploader a la nube',[(1728,320),(1935,320)]),A('De monitor a la nube',[(1728,768),(1935,768)]),A('De monitor a robot, lee el estado',[(1576,824),(1576,880),(496,880),(496,641)],TEAL)]
+b+=[card(64,264,176,112,'Tablet','[Navegador]','pantalla del operador',**HW),card(64,448,176,88,'GoPro HERO10','','graba',**HW),card(64,552,176,88,'Brazo FR10','','ejecuta la ruta',**HW),
+ card(1936,264,176,560,'Nube','[API y S3]','recibe crudos, tomas, registros y la señal de vida',icon('aws',36)),
+ card(864,264,320,112,'server/','[HTTP y HTML]','pantallas del operador y Studio, QR y respaldo<br>'+FALTA,**ED),
+ card(864,448,320,192,'session/','[Máquina de estados · D37]','una toma a la vez y un solo candado<br><b style="color: #0b6670">nada se mueve sin confirmar que graba</b><br>'+HECHO+'<br>falta descargar el clip y recordar los ID',bd='2px solid #0e7c86'),
+ card(352,448,288,88,'camera/','[Open GoPro]','graba, confirma y descarga<br>'+HECHO,**ED),card(352,552,288,88,'robot/','[SDK FAIRINO]','corre un Lua y verifica que terminó<br>'+BORR,**ED),
+ card(864,712,320,112,'Disco local','[Carpeta por toma + cola]','clips, estados y correos; 7 días como máximo<br>'+FALTA,**ED),
+ card(1424,264,304,112,'uploader/','[Cola con reintentos]','todo lo que va a internet pasa por aquí<br>'+FALTA,**ED),
+ card(1424,448,304,112,'render/','[ffmpeg]','el mismo código irá en Lambda<br>'+HECHO+' falta logo y música',**ED),
+ card(1424,712,304,112,'monitor/','[Vigilante]','internet, robot, cámara, disco y cola<br>'+FALTA+' solo existe el del robot',**ED)]
+b+=cab('Nivel 3 · Componentes del edge','Qué hay dentro de la computadora del evento y en qué está cada pieza. app.py, que las une, también falta. Las flechas verdes no necesitan internet.')
+b+=[cap(344,200,'Edge · Python','#0b6670'),lab(560,292,160,'wifi del evento',MUTED,'center'),lab(1036,404,120,'1 · pide la toma',G),lab(656,452,192,'2 · graba<br>5 · descarga el clip',G,'center'),lab(656,568,192,'3 · mueve',G,'center'),
+ lab(256,464,80,'USB',G,'center'),lab(256,568,80,'cable',G,'center'),lab(1036,668,170,'6 · guarda clip y estado',G),lab(1316,536,96,'7 · crudo',G),lab(1588,404,130,'solo sin internet',G),lab(1764,292,168,'8 · sube',BLUE,'center'),lab(1764,740,168,'señal y registros',BLUE,'center'),lab(700,892,360,'lee el estado por la misma conexión, sin abrir otra',G)]
+page('C4_Edge.dc.html','Nivel 3 · Componentes del edge',2176,992,'\n'.join(b))
+
+# contrato
+rows=[('Catálogo','El edge lo baja','Evento, logo, rutas, plantillas y música. Antes del evento','Baja lo mismo otra vez'),
+('Ruta aprobada','El edge la sube','El Lua, sus parámetros con límites y cómo saber que terminó','Misma versión, no se duplica'),
+('Toma nueva','El edge la sube','ID, código del enlace, evento, invitado, ruta y plantilla. Apenas se crea, antes que el video','Actualiza la misma fila'),
+('Permiso de subida','El edge lo pide','El ID de la toma. Recibe un permiso temporal para S3','Da otro permiso'),
+('Video subido','S3 avisa a Lambda','El archivo crudo','Se renderiza encima'),
+('Render listo','Lambda avisa a la API','ID, ubicación, duración y peso, o el error','Actualiza la misma fila'),
+('Corregir un correo','El edge o el panel','La toma, el correo nuevo y un ID de reenvío','No manda dos veces'),
+('Correo rebotado','Resend avisa a la API','El ID del envío y el motivo','Actualiza la misma fila'),
+('Señal de vida','El edge, cada 15 s','Estado del robot, la cámara, el disco y la cola','La última gana'),
+('Registros','El edge, por lotes','Hora, equipo, ID de la toma y qué pasó. Nunca el correo','Se guardan una vez')]
+page('C4_Contrato.dc.html','Contrato entre el edge y la nube',1440,740,hoja('Contrato entre el edge y la nube','Los mensajes que cruzan entre las dos mitades. Es lo único que comparten (D36), así que hay que fijarlo antes de programar la cola y la API. Propuesta, sin código todavía.',[tabla([18,18,40,24],['Mensaje','Quién llama','Qué lleva','Si se repite'],rows,1312)]),CSS)
+
+# recorrido de una toma
+rows=[('1. Registro','Operador','—','Lo que tarde el invitado','Igual','Corrige y sigue'),
+('2. Go','Operador','<code>requested</code>','Al instante','Igual','Si hay otra toma en curso, se rechaza'),
+('3. Cuenta regresiva y cámara','Edge','<code>camera_starting</code> → <code>recording_confirmed</code>','La cámara tarda 0.4 s (medido)','Igual','Sin confirmación en 5 s, el brazo no se mueve'),
+('4. Movimiento','Brazo','<code>moving</code>','Lo que dure la ruta','Igual','Se detiene la cámara y queda <code>failed</code>; nada se repite solo'),
+('5. Detener la cámara','Edge','<code>finishing</code>','0.5 s (medido)','Igual','Queda <code>failed</code>; el clip sigue en la cámara'),
+('6. Descargar el clip','Edge','<b>No existe todavía</b>','Sin medir','Igual','Reintenta una vez'),
+('7. Listo para otra toma','Edge','Hoy espera al render','—','Igual','—'),
+('8. Subir el crudo','Edge','Cola de subida','De 20 a 40 s con 10 a 20 Mbps, clip de 4 s','Se queda en cola','Reintenta con espera creciente'),
+('9. Render','Lambda','<code>render_status</code>','De 45 a 65 s (estimado)','Lo hace el edge','Dos fallos: avisa por correo'),
+('10. Correo','Web y Resend','<code>email_deliveries</code>','Segundos (sin medir)','Sale cuando vuelve internet','Si rebota, el operador lo corrige'),
+('11. Ver y descargar','Invitado','—','Unos 2 minutos después del Go','QR local por el wifi del evento','La página dice que aún se prepara')]
+page('C4_Toma.dc.html','Recorrido de una toma, paso a paso',2176,764,hoja('Recorrido de una toma, paso a paso','El mismo recorrido con y sin internet. Los pasos 1 a 7 nunca dependen de la nube (regla 3).',[tabla([15,10,20,20,17,18],['Paso','Quién','Estado en el código','Cuánto tarda','Sin internet','Si falla'],rows,2048)],2176),CSS)
+
+# conexiones y computadora
+rows=[('Brazo FR10','Cable de red','192.168.58.2','Una sola conexión a la vez. El cable ocupa un puerto o un adaptador USB',HECHO),
+('GoPro HERO10','USB-C','172.2x.1xx.51','La computadora la ve como otra red',HECHO),
+('Tablet y celular del invitado','Wifi del evento','Por definir','Sin internet y sin usar la red del salón (D15)',FALTA),
+('Internet','Router 4G/5G','La que dé el router','Solo para subir y avisar. Si falla, no toca al brazo (D24)',FALTA)]
+req=['Python 3.11 a 3.13 y ffmpeg. En Mac ya funciona; en otro sistema hay que probar el SDK del robot.','Un puerto de red o un adaptador, un USB-C y otra vía para internet.','Disco para el evento: unos 50 MB por toma de 4 s, más el respaldo.','Que renderice un clip de respaldo en un tiempo aceptable.','Que mantenga robot, cámara e internet conectados a la vez durante horas.']
+amb=[('Desarrollo','Tu laptop, con robot y cámara falsos o reales','Amplify gratis, encendido solo en pruebas','Datos de prueba'),('Evento','La computadora elegida, preparada y probada antes','Amplify de pago','Datos del negocio, 7 días')]
+li=''.join(f'<li>{x}</li>' for x in req)
+page('C4_Red.dc.html','Despliegue: conexiones y computadora',1440,860,hoja('Despliegue: conexiones y computadora','Qué se conecta a la computadora del evento y qué tiene que cumplir. Puede ser cualquiera que pase la prueba (D41): hoy es la laptop.',[tabla([22,16,16,34,12],['Qué se conecta','Cómo','Dirección','Detalle','Estado'],rows,1312),
+ seccion('Qué debe cumplir la computadora',f'<ul style="margin: 0; padding: 0 0 0 20px; font-size: 15px; line-height: 25px">{li}</ul>'),seccion('Dos ambientes separados',tabla([16,34,28,22],['Ambiente','En el local','En AWS','Datos'],amb,1312))]),CSS)
+
+# pantallas
+def col(t,s,xs): return f'<section style="flex: 1 1 0; box-sizing: border-box; padding: 20px; background: #ffffff; border: 1px solid #c5d0da; border-radius: 12px; font-size: 15px; line-height: 21px"><h2 style="{H2}">{t}</h2><p style="margin: 4px 0 16px; color: {MUTED}">{s}</p><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">'+''.join(f'<li><span style="display: flex; justify-content: space-between; gap: 8px"><b>{a}</b>{c}</span><span style="color: {MUTED}">{d}</span></li>' for a,d,c in xs)+'</ul></section>'
+DIS=chip('Diseñada'); SIN=chip('Sin diseñar','#7a1f16','#fdecea','#f0b8b2')
+cols=[col('Operador','Tablet, servida por el edge. Funciona sin internet.',[('Inicio','elegir evento y ver si todo está listo: robot, cámara, internet, disco',SIN),('Registrar invitado','correo, ruta y plantilla',SIN),('Toma','Go, cuenta regresiva, estado y fallo explicado',SIN),('Resultado','QR y pasar al siguiente',SIN),('Tomas del evento','subidas pendientes, corregir correo y reenviar',SIN)]),
+ col('Studio','Tablet o laptop junto al robot. Solo la empresa.',[('Cámara','ajustes y vista previa',DIS),('Brazo','mover y guardar puntos',DIS),('Ruta','puntos y objetivo',DIS),('Toma de prueba','probar y aprobar',DIS),('Mis rutas','lista, versiones y cargar al robot',SIN)]),
+ col('Invitado','Celular, por internet. Sin cuenta ni contraseña.',[('Video listo','ver, descargar y compartir',SIN),('Preparando','se actualiza sola hasta que esté',SIN),('No disponible','el enlace venció o no existe',SIN),('Respaldo local','lo mismo, por el wifi del evento',SIN)]),
+ col('Panel','Computadora, por internet. Solo la empresa.',[('Negocios y eventos','campaña, horario y logo',SIN),('Evento','tomas, correos y reenvíos',SIN),('Plantillas y música','formato, cámara lenta y logo',SIN),('Rutas','ver y activar, sin mover el brazo',SIN),('Monitoreo','estado en vivo, registros y avisos',SIN)])]
+page('C4_Pantallas.dc.html','Mapa de pantallas',2176,632,hoja('Mapa de pantallas','Las cuatro interfaces y qué hay diseñado. El Studio está casi completo; faltan justo las dos que se usan durante el evento: la del operador y la del invitado.',['<div style="display: flex; gap: 20px; align-items: stretch">'+''.join(cols)+'</div>'],2176),CSS)
+
+# lo que no cuadra
+rows=[('Resend guarda los correos 30 días','Decidimos borrar todo a los 7 (D47)','Seguir con Resend y decirlo en el acuerdo con el organizador, o pasar a Amazon SES',TU),
+('Las tomas quedan en la tarjeta de la GoPro','Nada las borra, y D47 pide borrar todo','Borrar el clip de la cámara cuando ya subió',TU),
+('Detener una toma en movimiento','El código solo cuenta con el paro de emergencia','Agregar un botón «Detener» para el operador, como ayuda y no como seguridad',TU),
+('Internet lento','El respaldo solo se activa si no hay internet','Si un clip lleva 5 minutos en cola, renderizar en el local',TU),
+('El wifi del evento lo crea la computadora','Depende del modelo, y queremos que sea cualquiera','Un router pequeño para la tablet y los celulares',TU),
+('Cuenta regresiva','Nadie dice quién la lleva; la cámara está lista en 0.4 s','La lleva el edge y enciende la cámara al final',TU),
+('Guardar una ruta','La tabla no tiene límites, variables ni señal de fin, y el robot los exige','Agregar esos datos a la ruta',CONS),
+('Encuadre 9:16','Va por ruta, pero no hay dónde guardarlo','Agregarlo a la ruta',CONS),
+('QR antes de tiempo','El invitado puede abrirlo antes de que la nube conozca la toma','Registrar la toma antes que el video, y mostrar «preparando»',CONS),
+('Aviso de 1 minuto sin señal','Nadie lo revisa, y revisarlo siempre agota el plan gratis','Programar la revisión solo durante el evento',CONS),
+('App instalable (PWA)','Necesita HTTPS, y el wifi local no lo tiene','Quitarla: un acceso directo en la tablet basta',CONS),
+('Del brazo al render','Nada descarga el clip de la cámara','Agregar ese paso a la toma',CONS),
+('Siguiente toma','Hoy espera a que termine el render (C6)','Liberar al terminar la descarga',CONS),
+('Reinicio','Los ID de las tomas solo están en memoria (C10)','Guardarlos en el disco',CONS),
+('Studio y toma','El candado común está en una rama sin unir a main (D38)','Unir esa rama y probarla en el robot',CONS)]
+page('C4_Pendientes.dc.html','Lo que no cuadra',1440,1084,hoja('Lo que no cuadra','Inconsistencias encontradas al revisar todos los niveles contra el código. Las primeras seis necesitan tu decisión; las demás tienen una salida clara y se corrigen al construir.',[tabla([21,31,35,13],['Tema','Qué choca','Propongo','Quién'],rows,1312)]),CSS)
