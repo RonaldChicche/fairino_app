@@ -105,7 +105,7 @@ Personajes hechos con el punto, el trazo y el corte del isotipo.
 - Tres poses: brazo derecho, brazo izquierdo y los dos arriba. Son siempre un grupo celebrando.
 - Van donde no hay un video real que mostrar: la espera, la acción y los avisos. Nunca tapan ni decoran el video del invitado.
 ''')
-comp('Dialog','Estructura',420,'<div class="dz-veil" style="position:static;min-height:372px"><dialog open class="dz-dialog"><h2 class="title-sm">Corregir el correo</h2><p class="body">Toma de las <span class="data">21:38</span>, Vuelta.</p><div class="dz-input"><label for="dg">Correo del invitado</label><input id="dg" type="email" value="lucia@gmail.com"></div><div class="dz-foot"><button type="button" class="dz-btn">Guardar y reenviar</button><button type="button" class="dz-btn dz-btn--ghost">Cancelar</button></div></dialog></div>','''
+comp('Dialog','Estructura',420,'<div class="dz-veil" style="position:static;min-height:372px"><dialog open class="dz-dialog"><h2 class="title-sm">Corregir el correo</h2><p class="body">Toma de las <span class="data">21:38</span>, Vuelta.</p><div class="dz-input"><label for="dg">Correo del invitado</label><input id="dg" type="email" value="lucia@ejemplo.com"></div><div class="dz-foot"><button type="button" class="dz-btn">Guardar y reenviar</button><button type="button" class="dz-btn dz-btn--ghost">Cancelar</button></div></dialog></div>','''
 Hoja sobre la pantalla para una tarea corta, como corregir un correo.
 
 - `dz-veil` cubre la pantalla y `dz-dialog` es la hoja. En código real usa `dialog` con `showModal()`: así el foco y la tecla Escape funcionan solos.
