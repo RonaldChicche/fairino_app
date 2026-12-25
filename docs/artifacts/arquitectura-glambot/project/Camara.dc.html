@@ -55,9 +55,9 @@ a{color:#2457D6}a:hover{color:#1B44AE}
           <h2 style="margin:0;font-size:15px;font-weight:600">Resultado esperado</h2>
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
             <div><div style="color:#5B6671;font-size:12px">Captura</div><div style="font-size:20px;font-weight:600">4K · 120</div></div>
-            <div><div style="color:#5B6671;font-size:12px">Cámara lenta</div><div style="font-size:20px;font-weight:600">5×</div></div>
-            <div><div style="color:#5B6671;font-size:12px">Recorte vertical</div><div style="font-size:20px;font-weight:600">1215×2160</div></div>
-            <div><div style="color:#5B6671;font-size:12px">Duración</div><div style="font-size:20px;font-weight:600">3 s → 15 s</div></div>
+            <div><div style="color:#5B6671;font-size:12px">Cámara lenta</div><div style="font-size:20px;font-weight:600">4×</div></div>
+            <div><div style="color:#5B6671;font-size:12px">Recorte vertical</div><div style="font-size:20px;font-weight:600">1080×1920</div></div>
+            <div><div style="color:#5B6671;font-size:12px">Duración</div><div style="font-size:20px;font-weight:600">3 s → 12 s</div></div>
           </div>
         </section>
       </div>
@@ -68,7 +68,7 @@ a{color:#2457D6}a:hover{color:#1B44AE}
           <div style="display:flex;flex-direction:column;gap:6px;padding:12px;background:#F8F9FB;border:1px solid #E3E6EA;border-radius:6px">
             <label for="preset" style="font-weight:600">Preset</label>
             <select id="preset" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit"><option selected>Glambot · máxima calidad en movimiento</option><option>Personalizado</option></select>
-            <div style="color:#5B6671;font-size:13px">4K a 120 fps, lente Wide, HyperSmooth apagado, bitrate alto y anti-parpadeo 60 Hz. Lo demás se fija una vez en la cámara. El detalle está en la página Entrega de videos.</div>
+            <div style="color:#5B6671;font-size:13px">4K a 120 fps, lente Wide, HyperSmooth apagado, nitidez baja y anti-parpadeo 60 Hz. Lo demás se fija una vez en la cámara. El detalle está en la página Entrega de videos.</div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><label for="res">Resolución</label>
             <select id="res" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit;min-width:150px"><option>5.3K</option><option selected>4K</option><option>2.7K</option><option>1080p</option></select></div>
@@ -78,8 +78,8 @@ a{color:#2457D6}a:hover{color:#1B44AE}
             <select id="lens" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit;min-width:150px"><option selected>Wide</option><option>Linear</option><option>Narrow</option><option>SuperView</option></select></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><label for="hs">HyperSmooth</label>
             <select id="hs" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit;min-width:150px"><option selected>Apagado</option><option>Low</option><option>High</option><option>Boost</option></select></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><label for="br">Bitrate</label>
-            <select id="br" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit;min-width:150px"><option>Estándar</option><option selected>Alto</option></select></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><label for="br">Nitidez</label>
+            <select id="br" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit;min-width:150px"><option selected>Baja</option><option>Media</option><option>Alta</option></select></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><label for="af">Anti-parpadeo</label>
             <select id="af" style="padding:8px 10px;border:1px solid #CBD2D9;border-radius:6px;background:#FFFFFF;font:inherit;min-width:150px"><option selected>60 Hz</option><option>50 Hz</option></select></div>
           <button style="padding:10px 16px;border:0;border-radius:6px;background:#2457D6;color:#FFFFFF;font:inherit;font-weight:600">Aplicar a la cámara</button>
@@ -87,7 +87,7 @@ a{color:#2457D6}a:hover{color:#1B44AE}
 
         <section style="background:#FFFFFF;border:1px solid #E3E6EA;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:8px">
           <h2 style="margin:0;font-size:15px;font-weight:600">Se fija en la cámara</h2>
-          <div style="color:#5B6671">Balance de blancos, ISO, shutter, EV, nitidez y color no se pueden cambiar desde la app. La HERO10 tampoco tiene HDR en video.</div>
+          <div style="color:#5B6671">El bitrate alto se fija a mano: por la API no se pudo cambiar. ISO y shutter están por confirmar. La HERO10 tampoco tiene HDR en video.</div>
         </section>
       </div>
 

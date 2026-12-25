@@ -1,13 +1,13 @@
 # edge
 
-Servicio Python que corre junto al robot. Orquesta cada toma sin depender de internet: pide la ruta al robot, graba con la GoPro, renderiza y sube los resultados después. Las reglas duras de la raíz (`../CLAUDE.md`) mandan sobre este archivo.
+Servicio Python que corre junto al robot. Orquesta cada toma sin depender de internet: pide la ruta al robot, graba con la GoPro y guarda el clip. Después sube el crudo a la nube, donde se renderiza; sin internet, renderiza aquí de respaldo (D40). Las reglas duras de la raíz (`../CLAUDE.md`) mandan sobre este archivo.
 
 **Foco:** seguridad física, camino crítico local y resiliencia. Aquí un error mueve un brazo industrial.
 
 ## Independencia (D36)
 
 - No importa nada de `web/`. Habla con la web solo por HTTPS y por el contrato de datos.
-- Dependencias, entorno y secretos propios: `pyproject.toml`, `uv.lock` y `.env`.
+- Dependencias y entorno propios: `pyproject.toml` y `uv.lock`. Sin claves de la nube en `.env` (D42): la API da un permiso temporal para subir a S3. Dónde se guarda el token del equipo está por decidir.
 - Este archivo debe poder leerse sin el de la raíz, por si algún día `edge/` se separa a su propio repositorio.
 
 ## Estructura (D35)
@@ -23,10 +23,10 @@ Servicio Python que corre junto al robot. Orquesta cada toma sin depender de int
 
 - El SDK vive en `vendor/fairino/` y Git lo ignora. Se baja con `tools/get_sdk.sh` (o `.ps1`), que fija la versión.
 - **Tiene que coincidir con el software del controlador.** El FR10 actual es `v3.8.6` y su SDK es `v2.1.6_robot3.8.6`. El de la rama principal (3.9.x) no conecta con él: pide el puerto de estado 20005 y métodos que el 3.8.6 no tiene.
-- **No se actualiza el firmware del controlador** (decisión del responsable): el FR10 se queda en `v3.8.6`. Consecuencia medida: sin una parada por pérdida de comunicación configurable, un corte de red a mitad de una toma no detiene el brazo, que termina su ruta (`tools/glambot-routes/NOTAS.md`).
+- **No se actualiza el firmware del controlador** (decisión del responsable): el FR10 se queda en `v3.8.6`. Consecuencia medida: sin una parada por pérdida de comunicación configurable, un corte de red a mitad de una toma no detiene el brazo, que termina su ruta (`tools/glambot-routes/NOTAS.md`). Riesgo aceptado en D44: nadie al alcance del brazo mientras se mueve.
 - Si el controlador se actualiza, cambia la versión fijada en `get_sdk.sh` y `get_sdk.ps1` en el mismo cambio y revisa las llamadas de `robot/`.
 - Para saber qué versión hay instalada usa `GetSDKVersion()`, no `vendor/fairino/README.txt`: es un historial de cambios cuyas primeras líneas son de versiones viejas.
-- Una sola conexión al controlador por vez. Varias seguidas coincidieron con la caída de sus servicios (`tools/glambot-routes/NOTAS.md`).
+- Una sola conexión al controlador por vez. Varias seguidas coincidieron con la caída de sus servicios (`tools/glambot-routes/NOTAS.md`). El vigilante (D43) lee el estado por la conexión que ya usa la toma.
 
 ## Pruebas
 

@@ -148,7 +148,7 @@ Del rastreador oficial (`github.com/FAIR-INNOVATION/fairino-python-sdk/issues`, 
 - [ ] El parámetro `block` de `MoveGripper` no tiene efecto: la semántica de bloqueo no se respeta.
 - [ ] La estrategia de sobrevelocidad en movimiento lineal parece no implementada.
 - [ ] No hay forma oficial de comprobar compatibilidad SDK ↔ versión de controlador. Ya nos mordió con V2.2.8 contra la 3.9.3.
-- [ ] Sin soporte en macOS, arm64 ni Raspberry Pi: refuerza D12 (mini PC x86).
+- [ ] Sin soporte en macOS, arm64 ni Raspberry Pi: hay que probarlo antes de elegir la computadora del edge (D41).
 - Señal de fondo: casi todas las incidencias siguen abiertas y sin respuesta. Asumir cero soporte del fabricante.
 
 **Parada por pérdida de comunicación (E2).** `SetRobotStopOnComDisc(portID, enable, confirmTime)`, con `portID` 0→8080, 1→8083, 2→20002, 3→20004 y `confirmTime` en ms [0–5000]. El puerto de comandos (20003) no es configurable; el vigilado es el 20004, el flujo de estado.

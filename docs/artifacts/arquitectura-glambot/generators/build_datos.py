@@ -117,20 +117,26 @@ def save(name, title, w, h, body, sub, subw=900):
 # ---------------- esquema ----------------
 # (columna, tipo, clave, qué guarda, ejemplo)
 S = {}
-S['events'] = ('Una fecha concreta con una empresa. Agrupa todas las tomas de esa jornada.', [
+S['businesses'] = ('Un negocio que contrata eventos. Lo crea la empresa: el negocio no entra al sistema (D32).', [
+    ('id', 'uuid', 'PK', 'Identificador interno del negocio.', 'b71e09c4…'),
+    ('name', 'text', '', 'Nombre del negocio o persona que contrata.', 'Banco Andino'),
+    ('created_at', 'timestamptz', '', 'Cuándo se creó la fila.', '2026-10-24 18:00'),
+])
+S['events'] = ('Un evento de un negocio, para una campaña. Agrupa y separa todas sus tomas (D46).', [
     ('id', 'uuid', 'PK', 'Identificador interno del evento. Lo genera la base.', '9f1c2a7e…'),
-    ('company_name', 'text', '', 'Nombre de la empresa o persona que contrata el evento.', 'Banco Andino'),
-    ('event_date', 'date', '', 'Fecha del evento. Empresa más fecha identifican el evento: no puede haber dos iguales.', '2026-11-14'),
+    ('business_id', 'uuid', 'FK', 'Negocio que contrata el evento.', 'b71e09c4…'),
+    ('campaign_name', 'text', '', 'Campaña o nombre del evento. Un negocio puede tener varias.', 'Lanzamiento de verano'),
+    ('logo_bucket_key', 'text', '', 'Logo o imagen de la campaña en S3. Se coloca en el video (D46).', 'logos/9f1c2a7e.png'),
+    ('starts_at', 'timestamptz', '', 'Cuándo empieza. Entre el inicio y el fin, la web avisa si el edge deja de dar señal (D43).', '2026-11-14 18:00'),
+    ('ends_at', 'timestamptz', '', 'Cuándo termina. Desde aquí se cuenta el plazo de borrado.', '2026-11-14 23:30'),
     ('status', 'text', '', 'Si el evento sigue abierto o ya se cerró. Valores: active, closed.', 'active'),
-    ('video_retention_days', 'int', '', 'Días que el video sigue disponible, contados desde la toma. Vacío usa el valor global de app_settings. 0 significa que no se borra nunca.', '7'),
-    ('email_retention_days', 'int', '', 'Días después de la fecha del evento en que se anonimizan los correos. Vacío usa el valor global.', '7'),
+    ('retention_days', 'int', '', 'Días que se guardan los datos después del evento. Vacío usa el valor global. Máximo 7 (D47).', '7'),
     ('created_at', 'timestamptz', '', 'Cuándo se creó la fila.', '2026-10-24 18:02'),
 ])
-S['event_guests'] = ('Una persona que se tomó un video en un evento. Se identifica solo por su correo.', [
-    ('id', 'uuid', 'PK', 'Identificador interno del invitado en ese evento. Sobrevive a la anonimización.', '5b7d0c41…'),
+S['event_guests'] = ('Una persona que se tomó un video en un evento. Se identifica solo por su correo (D30).', [
+    ('id', 'uuid', 'PK', 'Identificador interno del invitado en ese evento.', '5b7d0c41…'),
     ('event_id', 'uuid', 'FK', 'Evento al que pertenece. La misma persona en otro evento es otro invitado.', '9f1c2a7e…'),
-    ('email', 'text', '', 'Correo al que se envía el enlace. No se repite dentro del evento. Queda vacío al anonimizar (D30).', 'ana@correo.com'),
-    ('email_anonymized_at', 'timestamptz', '', 'Cuándo se borró el correo. Vacío mientras el correo siga guardado.', '2026-11-21 03:00'),
+    ('email', 'text', '', 'Correo al que se envía el enlace. No se repite dentro del evento. La fila entera se borra al vencer el plazo (D47).', 'ana@correo.com'),
     ('created_at', 'timestamptz', '', 'Cuándo el operador registró el correo.', '2026-11-14 21:05'),
 ])
 S['sessions'] = ('Una toma, de principio a fin. Es la entidad central: une evento, invitado, ruta, plantilla y video.', [
@@ -139,19 +145,21 @@ S['sessions'] = ('Una toma, de principio a fin. Es la entidad central: une event
     ('event_id', 'uuid', 'FK', 'Evento al que pertenece la toma.', '9f1c2a7e…'),
     ('guest_id', 'uuid', 'FK', 'Invitado al que se envía el video.', '5b7d0c41…'),
     ('route_id', 'uuid', 'FK', 'Versión exacta de la ruta que se ejecutó. Editar una ruta crea otra fila, así las tomas viejas no cambian.', '71aa30d2…'),
-    ('template_id', 'uuid', 'FK', 'Plantilla con la que se renderizó: formato, ralentización y música.', '2e60b8f5…'),
+    ('template_id', 'uuid', 'FK', 'Plantilla con la que se renderizó: formato, ralentización, música y logo.', '2e60b8f5…'),
     ('edge_device_id', 'uuid', 'FK', 'Equipo edge que hizo la toma.', 'aa13c7e0…'),
-    ('process_status', 'text', '', 'En qué paso va la toma. Propuesta: requested, recording, moving, processing, ready, failed. Los fija el diagrama A1.', 'ready'),
-    ('failure_reason', 'text', '', 'Motivo del fallo cuando process_status es failed. Vacío si todo salió bien.', 'camera_not_recording'),
+    ('process_status', 'text', '', 'En qué paso va la toma, con los estados de D37: requested, camera_starting, recording_confirmed, moving, finishing, rendering, done, failed o aborted. Falta ajustarlos al render en la nube.', 'done'),
+    ('failure_reason', 'text', '', 'Motivo cuando process_status es failed. Vacío si todo salió bien.', 'camera_not_recording'),
     ('taken_at', 'timestamptz', '', 'Momento en que se hizo la toma.', '2026-11-14 21:07'),
-    ('video_upload_status', 'text', '', 'Si el video ya subió al bucket: pending, uploading, done o failed. Va aparte porque la toma puede estar lista y la subida pendiente por falta de internet.', 'done'),
-    ('video_bucket_key', 'text', '', 'Ubicación del video en el bucket R2. Se conserva aunque el archivo se borre.', 'v/k3f9x2m7qa.mp4'),
-    ('video_duration_ms', 'int', '', 'Duración del video final en milisegundos.', '15500'),
-    ('video_width', 'int', '', 'Ancho del video final en píxeles.', '1215'),
-    ('video_height', 'int', '', 'Alto del video final en píxeles.', '2160'),
+    ('video_upload_status', 'text', '', 'Si el edge ya subió su archivo a S3: pending, uploading, done o failed. Es el crudo o, si se renderizó en el local, el final.', 'done'),
+    ('raw_bucket_key', 'text', '', 'Ubicación del crudo en S3. El archivo se borra al día siguiente (D40).', 'raw/c04e91ab.mp4'),
+    ('render_status', 'text', '', 'Cómo va el render: pending, rendering, done o failed. El correo sale cuando llega a done.', 'done'),
+    ('rendered_in', 'text', '', 'Dónde se renderizó: cloud (Lambda) o edge (respaldo sin internet).', 'cloud'),
+    ('video_bucket_key', 'text', '', 'Ubicación del video final en S3.', 'v/k3f9x2m7qa.mp4'),
+    ('video_duration_ms', 'int', '', 'Duración del video final en milisegundos.', '12400'),
+    ('video_width', 'int', '', 'Ancho del video final en píxeles.', '1080'),
+    ('video_height', 'int', '', 'Alto del video final en píxeles.', '1920'),
     ('video_fps', 'numeric', '', 'Cuadros por segundo del video final.', '30'),
-    ('video_size_bytes', 'bigint', '', 'Tamaño del archivo en bytes.', '19500000'),
-    ('video_deleted_at', 'timestamptz', '', 'Cuándo la limpieza borró el archivo del bucket. Vacío mientras exista. Con valor, la página muestra que el video ya no está disponible.', '2026-11-21 03:00'),
+    ('video_size_bytes', 'bigint', '', 'Tamaño del archivo en bytes.', '15000000'),
 ])
 S['routes'] = ('Un movimiento del brazo ya probado en el Studio. El edge solo elige cuál ejecutar (D2).', [
     ('id', 'uuid', 'PK', 'Identificador de esta versión de la ruta.', '71aa30d2…'),
@@ -172,21 +180,23 @@ S['templates'] = ('Cómo se ve el video final. La diseña la empresa y el operad
     ('format', 'text', '', 'Formato del video: vertical_9_16 para stories o wide_16_9 para el formato largo.', 'vertical_9_16'),
     ('slowdown_factor', 'numeric', '', 'Cuántas veces más lento se reproduce. Con 4, una toma de 3 segundos dura 12.', '4'),
     ('music_track_id', 'uuid', 'FK', 'Pista de música que lleva esta plantilla.', '8d2f6a19…'),
+    ('shows_logo', 'bool', '', 'true: el video lleva el logo del evento (D46). Falta definir su posición (C5).', 'true'),
     ('is_active', 'bool', '', 'false: la plantilla no aparece para el operador.', 'true'),
     ('created_at', 'timestamptz', '', 'Cuándo se creó la plantilla.', '2026-10-28 11:15'),
 ])
 S['music_tracks'] = ('Pistas libres de derechos que usan las plantillas.', [
     ('id', 'uuid', 'PK', 'Identificador de la pista.', '8d2f6a19…'),
     ('title', 'text', '', 'Nombre de la pista.', 'Neon Drive'),
-    ('audio_bucket_key', 'text', '', 'Ubicación del audio en el bucket R2.', 'music/neon-drive.mp3'),
+    ('audio_bucket_key', 'text', '', 'Ubicación del audio en S3.', 'music/neon-drive.mp3'),
     ('license_note', 'text', '', 'De dónde salió y bajo qué licencia se puede usar comercialmente.', 'Licencia libre, uso comercial'),
     ('is_active', 'bool', '', 'false: la pista no se ofrece en plantillas nuevas.', 'true'),
 ])
-S['edge_devices'] = ('Un equipo de captura: la laptop o el mini PC junto al robot.', [
+S['edge_devices'] = ('Un equipo de captura: la computadora junto al robot (D41).', [
     ('id', 'uuid', 'PK', 'Identificador del equipo.', 'aa13c7e0…'),
     ('name', 'text', '', 'Nombre del equipo para reconocerlo.', 'laptop-pruebas'),
     ('api_token_hash', 'text', '', 'Huella del token con el que el edge se identifica ante la web. El token en sí no se guarda.', '5f4dcc3b…'),
-    ('last_seen_at', 'timestamptz', '', 'Última vez que el edge habló con la web.', '2026-11-14 21:12'),
+    ('last_seen_at', 'timestamptz', '', 'Última señal del vigilante. Si pasa 1 minuto durante un evento, la web avisa (D43).', '2026-11-14 21:12'),
+    ('last_status', 'jsonb', '', 'Último estado del robot, la GoPro, el disco y la cola que mandó el vigilante.', '{"robot": "ok"}'),
     ('is_active', 'bool', '', 'false: el token deja de funcionar.', 'true'),
 ])
 S['email_deliveries'] = ('Cada intento de enviar el enlace de un video. Nunca guarda la dirección de correo.', [
@@ -204,9 +214,9 @@ S['arm_telemetry'] = ('Resumen de lo que hizo el brazo durante una toma. Se cons
     ('recorded_at', 'timestamptz', '', 'Cuándo se guardó el resumen.', '2026-11-14 21:10'),
 ])
 S['app_settings'] = ('Valores globales que se editan en el panel. No se relaciona con otras tablas.', [
-    ('setting_key', 'text', 'PK', 'Nombre del valor. Hoy: default_video_retention_days y default_email_retention_days.', 'default_video_retention_days'),
+    ('setting_key', 'text', 'PK', 'Nombre del valor. Hoy: default_retention_days.', 'default_retention_days'),
     ('setting_value', 'text', '', 'El valor, escrito como texto.', '7'),
-    ('description', 'text', '', 'Para qué sirve, para quien lo edita en el panel.', 'Días que un video sigue disponible'),
+    ('description', 'text', '', 'Para qué sirve, para quien lo edita en el panel.', 'Días que se guardan los datos'),
 ])
 
 # ---------- 1. Modelo de datos (ERD) ----------
@@ -231,11 +241,13 @@ def table(x, y, name, core=True):
 
 
 C1, C2, C3 = 64, 416, 768
+H = {k: 42 + 22 * len(S[k][1]) for k in S}
+ys = 200 + H['events'] + 64
 pos = {
-    'events': (C2, 200), 'event_guests': (C1, 200), 'sessions': (C2, 470),
-    'edge_devices': (C1, 620), 'arm_telemetry': (C1, 860), 'app_settings': (C1, 1040),
-    'routes': (C3, 470), 'templates': (C3, 790), 'music_tracks': (C3, 1030),
-    'email_deliveries': (C2, 980),
+    'events': (C2, 200), 'event_guests': (C1, 200), 'businesses': (C3, 200), 'sessions': (C2, ys),
+    'edge_devices': (C1, ys + 60), 'arm_telemetry': (C1, ys + 320), 'app_settings': (C1, ys + 500),
+    'routes': (C3, ys), 'templates': (C3, ys + H['routes'] + 32), 'music_tracks': (C3, ys + H['routes'] + H['templates'] + 96),
+    'email_deliveries': (C2, ys + H['sessions'] + 64),
 }
 body = ''
 hts = {}
@@ -244,29 +256,31 @@ for k, (x, y) in pos.items():
     body += s
     hts[k] = h
 R1, R2 = C1 + TW, C2 + TW
-body += line_svg([(R1, 260), (C2, 260)]) + tag(C2 - 14, 242, '1') + tag(R1 + 4, 242, 'N')
-body += line_svg([(564, 396), (564, 470)]) + tag(570, 400, '1') + tag(570, 452, 'N')
-body += line_svg([(212, 352), (212, 540), (C2, 540)]) + tag(218, 356, '1') + tag(C2 - 14, 522, 'N')
-body += line_svg([(R1, 700), (C2, 700)]) + tag(R1 + 4, 682, '1') + tag(C2 - 14, 682, 'N')
-body += line_svg([(R2, 540), (C3, 540)]) + tag(R2 + 4, 522, 'N') + tag(C3 - 14, 522, '1')
-body += line_svg([(R2, 860), (C3, 860)]) + tag(R2 + 4, 842, 'N') + tag(C3 - 14, 842, '1')
-body += line_svg([(916, 986), (916, 1030)]) + tag(922, 990, 'N') + tag(922, 1012, '1')
-body += line_svg([(564, 908), (564, 980)]) + tag(570, 912, '1') + tag(570, 962, 'N')
-body += line_svg([(R1, 880), (C2, 880)]) + tag(R1 + 4, 862, '1') + tag(C2 - 14, 862, '1')
+def hlink(xa, xb, y, ta, tb):
+    return line_svg([(xa, y), (xb, y)]) + tag(xa + 4, y - 18, ta) + tag(xb - 14, y - 18, tb)
+def vlink(x, ya, yb, ta, tb):
+    return line_svg([(x, ya), (x, yb)]) + tag(x + 6, ya + 4, ta) + tag(x + 6, yb - 18, tb)
+body += hlink(R1, C2, 260, 'N', '1') + hlink(R2, C3, 260, 'N', '1')
+body += vlink(564, 200 + H['events'], ys, '1', 'N')
+body += line_svg([(212, 200 + H['event_guests']), (212, ys + 24), (C2, ys + 24)]) + tag(218, 204 + H['event_guests'], '1') + tag(C2 - 14, ys + 6, 'N')
+body += hlink(R1, C2, ys + 140, '1', 'N') + hlink(R1, C2, ys + 360, '1', '1')
+body += hlink(R2, C3, ys + 70, 'N', '1') + hlink(R2, C3, pos['templates'][1] + 60, 'N', '1')
+body += vlink(916, pos['templates'][1] + H['templates'], pos['music_tracks'][1], 'N', '1')
+body += vlink(564, ys + H['sessions'], pos['email_deliveries'][1], '1', 'N')
 
 NX, NW = 1128, 248
 notes = [
     '**Cómo leerlo**\n`PK` clave primaria: identifica la fila.\n`FK` clave foránea: apunta a otra tabla.\n`UQ` valor único: no se repite.\n`1` y `N` en cada línea: una fila de un lado se relaciona con muchas del otro.\nBorde punteado: se construye después.\nLos nombres van en inglés, como el código. Qué guarda cada columna está explicado en las páginas siguientes.',
-    '**Reglas que ya trae el diseño**\n`sessions.id` lo genera el edge: un reintento actualiza la fila y no la duplica (regla 1).\n`share_code` es aleatorio, nunca un contador (regla 5).\nEl correo vive solo en `event_guests` y se borra al anonimizar (regla 4, D30).\nLa retención es configurable por evento (D31): el video se borra, el registro y su `video_bucket_key` se conservan.\nNo hay tabla de clientes: el evento es empresa más fecha.',
+    '**Reglas que ya trae el diseño**\n`sessions.id` lo genera el edge: un reintento actualiza la fila y no la duplica (regla 1).\n`share_code` es aleatorio, nunca un contador (regla 5).\nEl correo vive solo en `event_guests` y se borra con todo lo demás (D30, D47).\nA los 7 días como máximo se borran videos, correos y tomas. Quedan el negocio, el evento, las rutas y las plantillas.\nCada evento es de un negocio y una campaña, y lleva su logo (D46).',
 ]
 y = 200
 for n in notes:
-    t, h = text(NX + 14, y + 14, NW - 28, n, 13, 20)
+    t, h = text(14, 14, NW - 28, n, 13, 20)
     body += box(NX, y, NW, h + 28, t, bg='#e9edfa', border='1px solid #bac6eb')
     y += h + 28 + 24
 H_MODELO = max(max(pos[k][1] + hts[k] for k in pos), y) + 64
 save('Datos_Modelo.dc.html', 'Modelo de datos', 1440, H_MODELO, body,
-     'Diez tablas en Supabase (Postgres), esquema public. Nueve son el núcleo; la de borde punteado se construye después. Notación: diagrama entidad-relación con PK, FK y cardinalidad 1 a N.')
+     'Once tablas en Postgres, dentro de AWS Amplify (D39). Diez son el núcleo; la de borde punteado se construye después. Notación: diagrama entidad-relación con PK, FK y cardinalidad 1 a N.')
 
 # ---------- 2-5. Diccionario de columnas ----------
 CC = [(16, 230), (262, 110), (388, 620), (1024, 272)]
@@ -305,9 +319,9 @@ def colboard(fname, title, sub, tables):
     save(fname, title, 1440, y + 34, body, sub)
 
 
-colboard('Datos_Columnas1.dc.html', 'Columnas: eventos e invitados',
-         'Qué guarda cada columna de events, event_guests y app_settings, con un ejemplo. Los códigos D y regla remiten a Notion y a CLAUDE.md.',
-         ['events', 'event_guests', 'app_settings'])
+colboard('Datos_Columnas1.dc.html', 'Columnas: negocios, eventos e invitados',
+         'Qué guarda cada columna de businesses, events, event_guests y app_settings, con un ejemplo. Los códigos D y regla remiten a Notion y a CLAUDE.md.',
+         ['businesses', 'events', 'event_guests', 'app_settings'])
 colboard('Datos_Columnas2.dc.html', 'Columnas: la sesión (la toma)',
          'sessions es la tabla central. Guarda quién, cuándo, con qué ruta y plantilla, y dónde quedó el video. Las columnas video_* son las propiedades del video final.',
          ['sessions'])
@@ -320,18 +334,19 @@ colboard('Datos_Columnas4.dc.html', 'Columnas: equipos, correos y telemetría',
 
 # ---------- 6. Glosario ----------
 TERMS = [
-    ('Evento', 'events', 'Una fecha con una empresa. Agrupa todas las tomas de esa jornada. Si la empresa contrata dos fechas, son dos eventos.', 'Tú, en el panel de administración.', 'Supabase. El edge guarda una copia en disco para operar sin internet.'),
-    ('Invitado', 'event_guests', 'Una persona que se toma un video en un evento. Solo se conoce su correo. Si repite en el mismo evento, el operador reutiliza el mismo registro.', 'El operador, al escribir el correo en la tablet.', 'Primero en el disco del edge; en Supabase cuando hay internet.'),
-    ('Sesión (una toma)', 'sessions', 'Una toma de un invitado, de principio a fin. Une el evento, el invitado, la ruta ejecutada, la plantilla y el video final (C1). Es la entidad central.', 'El edge, en cuanto el operador pulsa Go.', 'Primero en el disco del edge; en Supabase cuando hay internet.'),
-    ('Ruta', 'routes', 'Un movimiento del brazo ya probado: nombre, programa Lua cargado en el controlador y sus parámetros. El edge solo elige cuál ejecutar (D2). Cada edición crea una versión nueva.', 'Tú, en el Studio, junto al robot.', 'Supabase para el catálogo y el código; el controlador para el programa cargado.'),
-    ('Plantilla', 'templates', 'Cómo se ve el video final: formato vertical o amplio, factor de cámara lenta y la música. La diseña la empresa y el operador elige una antes de la toma (D32).', 'Tú, en el panel de administración.', 'Supabase.'),
-    ('Pista de música', 'music_tracks', 'Una canción libre de derechos que usa una plantilla. El invitado no la cambia.', 'Tú, en el panel de administración.', 'Supabase para la fila; R2 para el audio.'),
-    ('Equipo edge', 'edge_devices', 'La laptop o el mini PC junto al robot. Se identifica ante la web con un token propio.', 'Tú, al preparar el equipo.', 'Supabase.'),
-    ('Envío de correo', 'email_deliveries', 'Cada intento de mandar el enlace de un video. Un reenvío es otra fila. Nunca guarda la dirección (regla 4).', 'La web, al enviar o reenviar.', 'Supabase.'),
+    ('Negocio', 'businesses', 'Quien contrata los eventos. Puede tener varias campañas. No entra al sistema (D32).', 'Tú, en el panel de administración.', 'Postgres.'),
+    ('Evento', 'events', 'Un evento de un negocio para una campaña, con su logo. Agrupa y separa sus tomas: nada se mezcla entre eventos (D46).', 'Tú, en el panel de administración.', 'Postgres. El edge guarda una copia en disco para operar sin internet.'),
+    ('Invitado', 'event_guests', 'Una persona que se toma un video en un evento. Solo se conoce su correo. Si repite en el mismo evento, el operador reutiliza el mismo registro.', 'El operador, al escribir el correo en la tablet.', 'Primero en el disco del edge; en Postgres cuando hay internet.'),
+    ('Sesión (una toma)', 'sessions', 'Una toma de un invitado, de principio a fin. Une el evento, el invitado, la ruta ejecutada, la plantilla y el video final (C1). Es la entidad central.', 'El edge, en cuanto el operador pulsa Go.', 'Primero en el disco del edge; en Postgres cuando hay internet.'),
+    ('Ruta', 'routes', 'Un movimiento del brazo ya probado: nombre, programa Lua cargado en el controlador y sus parámetros. El edge solo elige cuál ejecutar (D2). Cada edición crea una versión nueva.', 'Tú, en el Studio, junto al robot.', 'Postgres para el catálogo y el código; el controlador para el programa cargado.'),
+    ('Plantilla', 'templates', 'Cómo se ve el video final: formato vertical o amplio, factor de cámara lenta, música y si lleva logo. La diseña la empresa y el operador elige una antes de la toma (D32).', 'Tú, en el panel de administración.', 'Postgres.'),
+    ('Pista de música', 'music_tracks', 'Una canción libre de derechos que usa una plantilla. El invitado no la cambia.', 'Tú, en el panel de administración.', 'Postgres para la fila; S3 para el audio.'),
+    ('Equipo edge', 'edge_devices', 'La computadora junto al robot (D41). Se identifica ante la web con un token propio.', 'Tú, al preparar el equipo.', 'Postgres.'),
+    ('Envío de correo', 'email_deliveries', 'Cada intento de mandar el enlace de un video. Un reenvío es otra fila. Nunca guarda la dirección (regla 4).', 'La web, al enviar o reenviar.', 'Postgres.'),
     ('Código para compartir', 'sessions.share_code', 'El código aleatorio de la URL y del QR, por ejemplo /v/k3f9x2m7qa. Nunca es un contador ni se deriva de uno (regla 5).', 'El edge, al crear la toma, para mostrar el QR aunque no haya internet.', 'Columna de sessions.'),
-    ('Ubicación en el bucket', 'video_bucket_key', 'El nombre del archivo dentro de R2. La base guarda solo este nombre; el archivo vive en R2 y puede borrarse sin perder el registro.', 'El edge, al subir el video.', 'R2 guarda el archivo; Supabase guarda el nombre.'),
-    ('Retención', 'video_retention_days', 'Cuántos días sigue disponible un video. Se configura por evento y hay un valor global. Al vencer se borra el archivo, no el registro (D31).', 'Tú, en el panel de administración.', 'events y app_settings.'),
-    ('Anonimización', 'email_anonymized_at', 'Pasado el plazo del evento, el correo se borra y queda el id aleatorio del invitado. Así las tomas siguen agrupadas, pero ya no se sabe de quién eran (D30).', 'La limpieza diaria.', 'event_guests.'),
+    ('Ubicación en el bucket', 'video_bucket_key', 'El nombre del video final dentro de S3. La base guarda solo este nombre; el archivo vive en S3.', 'Lambda, al terminar el render.', 'S3 guarda el archivo; Postgres guarda el nombre.'),
+    ('Retención', 'retention_days', 'Cuántos días se guardan los datos después del evento: 7 como máximo. Al vencer se borra todo: videos, correos y tomas (D47).', 'Tú, en el panel de administración.', 'events y app_settings.'),
+    ('Señal de vida', 'last_seen_at', 'Aviso que manda el vigilante cada 15 segundos con el estado del equipo. Si se corta durante un evento, la web lo muestra y avisa por correo (D43).', 'El vigilante del edge.', 'edge_devices.'),
 ]
 cols = [(16, 200), (232, 480), (728, 250), (994, 302)]
 body = ''
@@ -355,27 +370,28 @@ save('Datos_Glosario.dc.html', 'Glosario de datos', 1440, H_GLOSARIO, body,
 # ---------- 7. Cómo se usa ----------
 PH = [
     ('Antes del evento', 'con internet y en el Studio', '#e9edfa', '#bac6eb', [
-        ('Tú', 'Creas el evento en el panel de administración: empresa y fecha.', '`events`'),
-        ('Tú', 'En el Studio, junto al robot, creas y pruebas rutas. Al aprobar una, se guarda su Lua.', '`routes`'),
+        ('Tú', 'Creas el negocio y el evento en el panel: campaña, horario y logo.', '`businesses`, `events`'),
+        ('Tú', 'En el Studio, junto al robot, creas y pruebas rutas. Al aprobar una, el edge sube su Lua a la web.', '`routes`'),
         ('Tú', 'Diseñas las plantillas y subes las pistas de música libres de derechos.', '`templates`, `music_tracks`'),
         ('Edge', 'Descarga el evento, las plantillas y las rutas y las guarda en disco.', 'lee esas tablas'),
     ]),
     ('Durante la toma', 'sin internet', '#e8eef3', '#c5d0da', [
         ('Operador', 'Elige el evento y escribe el correo del invitado.', '`event_guests` (local)'),
         ('Operador', 'Elige la ruta y la plantilla y pulsa Go.', ''),
-        ('Edge', 'Crea la sesión con su id y su share_code, graba, mueve el brazo, descarga el clip y lo renderiza.', '`sessions` (local)'),
+        ('Edge', 'Crea la sesión con su id y su share_code, graba, mueve el brazo y descarga el clip.', '`sessions` (local)'),
         ('Edge', 'Muestra en la tablet el QR de /v/{share_code} si hay tiempo.', ''),
     ]),
     ('Cuando hay internet', 'cola de subida', '#e9edfa', '#bac6eb', [
-        ('Edge', 'Sube el MP4 a R2 con el share_code como nombre.', '`video_bucket_key`'),
+        ('Edge', 'Sube el crudo a S3 con un permiso temporal que le da la API.', '`raw_bucket_key`'),
         ('Edge', 'Manda la sesión y el invitado a la web. Si el id ya existe, la actualiza y no la duplica.', '`sessions`, `event_guests`'),
-        ('Web', 'Marca la subida como terminada y envía el correo con el enlace.', '`email_deliveries`'),
+        ('Lambda', 'Renderiza el crudo, guarda el video final en S3 y avisa a la web.', '`video_bucket_key`, `render_status`'),
+        ('Web', 'Envía el correo con el enlace.', '`email_deliveries`'),
         ('Operador', 'Si el correo estaba mal escrito, lo corrige en la tablet o el admin lo corrige en la web, y reenvía.', '`event_guests`, `email_deliveries`'),
     ]),
     ('Invitado y limpieza', 'con internet', '#e9edfa', '#bac6eb', [
-        ('Invitado', 'Abre /v/{share_code} desde el correo y ve, descarga o comparte el video desde R2.', 'lee `sessions`'),
-        ('Edge', 'Si no hubo internet, sirve el video por su wifi con un QR local, como respaldo (D33).', ''),
-        ('Sistema', 'Cada día anonimiza los correos vencidos y borra los videos vencidos.', '`email_anonymized_at`, `video_deleted_at`'),
+        ('Invitado', 'Abre /v/{share_code} desde el correo y ve, descarga o comparte el video desde CloudFront.', 'lee `sessions`'),
+        ('Edge', 'Si no hay internet, renderiza en el local y sirve el video por su wifi con un QR local, como respaldo (D33, D40).', ''),
+        ('Sistema', 'Cada día borra todo lo de los eventos vencidos, también en el edge (D47).', '`sessions`, `event_guests`, `email_deliveries`'),
     ]),
 ]
 CW, GAP, X0 = 300, 32, 64
@@ -396,7 +412,7 @@ for i, (ttl, sub, bg, bd, cards) in enumerate(PH):
         body += t + tt
         y += ch + 12
     ybottom = max(ybottom, y)
-ban, bh = text(64 + 16, ybottom + 20 + 14, 1312 - 32, 'Lo único que el edge necesita de internet es descargar el evento antes y subir los resultados después. Para tomar un video no depende de ninguna de las dos (regla 3). El navegador del invitado y el del administrador nunca hablan directo con la base: pasan siempre por la web.', 14, 20)
+ban, bh = text(16, 14, 1312 - 32, 'Lo único que el edge necesita de internet es descargar el evento antes y subir los videos después. Para tomar un video no depende de ninguna de las dos (regla 3). El navegador del invitado y el del administrador nunca hablan directo con la base: pasan siempre por la web.', 14, 20)
 body += box(64, ybottom + 20, 1312, bh + 28, ban, bg='#e6f3f4', border='1px solid #9bd0d4')
 H_USO = ybottom + 20 + bh + 28 + 56
 save('Datos_Uso.dc.html', 'Cómo se usa el sistema de datos', 1440, H_USO, body,
@@ -404,10 +420,10 @@ save('Datos_Uso.dc.html', 'Cómo se usa el sistema de datos', 1440, H_USO, body,
 
 # ---------- 8. Limpieza diaria ----------
 STEPS = [
-    ('1 · Corre una vez al día', 'Un trabajo programado se ejecuta a una hora fija de la noche. Puede vivir dentro de Supabase (pg_cron) o en el cron de Vercel: se usa el que salga más barato.', ''),
-    ('2 · Anonimiza correos', 'Para cada evento, si event_date más email_retention_days (o el valor global) ya pasó, deja `email` vacío y escribe `email_anonymized_at`. Es solo SQL, así que puede correr dentro de Postgres.', 'toca `event_guests`'),
-    ('3 · Borra videos vencidos', 'Busca las tomas donde taken_at más video_retention_days ya pasó y `video_deleted_at` sigue vacío. Borra el archivo en R2 y escribe `video_deleted_at`. Borrar en R2 pide credenciales, así que lo hace un endpoint de la web que llama el cron.', 'toca `sessions` y el bucket'),
-    ('4 · La página lo refleja', 'Cuando `video_deleted_at` tiene valor, /v/{share_code} dice que el video ya no está disponible. El registro de la toma, sus propiedades y `video_bucket_key` se conservan.', 'lee `sessions`'),
+    ('1 · Corre una vez al día', 'EventBridge lanza la limpieza a una hora fija de la noche. La ejecuta un endpoint de la web.', ''),
+    ('2 · Busca eventos vencidos', 'Son los eventos donde ends_at más retention_days (o el valor global) ya pasó. El máximo es 7 días.', 'lee `events`'),
+    ('3 · Borra todo', 'Primero borra los videos en S3 y después las tomas, los invitados y los envíos de correo. Así un fallo a mitad no deja videos sin dueño: al día siguiente se retoma.', 'toca S3, `sessions`, `event_guests` y `email_deliveries`'),
+    ('4 · Borra en el edge', 'La computadora del evento aplica el mismo plazo a sus videos, correos y tomas locales, aunque no tenga internet.', 'toca el disco del edge'),
 ]
 CW, GAP = 300, 32
 body = ''
@@ -425,9 +441,9 @@ for i, (ttl, desc, tb) in enumerate(STEPS):
     ymax = max(ymax, 168 + ch)
 y = ymax + 32
 side = [
-    ('**Valores configurables**\nEl valor global se edita en `app_settings` (`default_video_retention_days` y `default_email_retention_days`). Cada evento puede sobrescribirlo en `video_retention_days` y `email_retention_days`. Un valor 0 en el video significa que no se borra nunca. Como se calcula en cada corrida, cambiar el valor se aplica también a lo ya guardado.'),
-    ('**Por qué no una regla fija de R2**\nR2 puede borrar archivos por antigüedad, pero con un plazo único para todo el bucket, y aquí el plazo cambia por evento. Se puede dejar una regla larga como red de seguridad, por ejemplo 30 días, por si el trabajo falla.'),
-    ('**Costo**\nEl cron de Vercel Hobby corre una vez al día con hora aproximada, y pg_cron viene dentro de Supabase. Ambos son gratis; en el plan gratis de pg_cron no verifiqué los límites en la documentación oficial. Un trabajo diario además mantiene activo el proyecto gratis de Supabase, que se pausa tras una semana sin actividad.'),
+    ('**Plazo configurable**\nEl valor global está en `app_settings` (`default_retention_days`) y cada evento puede acortarlo en `retention_days`. Nunca pasa de 7 días (D47). Como se calcula en cada corrida, un cambio se aplica también a lo ya guardado.'),
+    ('**Red de seguridad en S3**\nS3 borra por su cuenta los crudos al día siguiente y los finales a los 7 días de subidos. Así, si la limpieza falla, los videos se borran igual.'),
+    ('**Qué queda**\nEl negocio, el evento, las rutas, las plantillas y la música. Los registros técnicos de CloudWatch duran 30 días y no llevan el correo del invitado. Un enlace vencido muestra que el video ya no está disponible.'),
 ]
 sw = (1312 - 2 * 32) // 3
 sh = 0
@@ -437,19 +453,19 @@ for s in side:
     sh = max(sh, h)
 for i, s in enumerate(side):
     x = 64 + i * (sw + 32)
-    t, h = text(x + 14, y + 14, sw - 28, s, 14, 20)
+    t, h = text(14, 14, sw - 28, s, 14, 20)
     body += box(x, y, sw, sh + 28, t, bg='#e9edfa', border='1px solid #bac6eb')
 H_LIMPIEZA = y + sh + 28 + 56
 save('Datos_Limpieza.dc.html', 'Limpieza diaria', 1440, H_LIMPIEZA, body,
-     'Cómo se aplican la retención del video y la anonimización del correo. Los plazos son configurables; los 7 días son tentativos.')
+     'Cómo se borran los datos de un evento: 7 días como máximo y no se conserva nada del invitado (D47).')
 
 # ---------- 9. Acceso ----------
 ROWS = [
-    ('Edge', 'Un token propio por equipo, sobre HTTPS. En la base solo se guarda su huella (`edge_devices.api_token_hash`).', 'El evento, las plantillas activas y las rutas aprobadas que le tocan.', 'Sus sesiones, invitados y telemetría. Sube el MP4 a R2.', 'La API de la web. Nunca conecta directo con Supabase.'),
-    ('Operador (tablet)', 'Ninguna por ahora: la tablet está en el wifi del propio edge (D34).', 'La copia local de eventos, rutas y plantillas.', 'El correo del invitado, la orden de Go, y corregir un correo para reenviar.', 'El panel del operador, servido por el edge.'),
-    ('Administrador', 'Correo y contraseña con Supabase Auth.', 'Todo: eventos, sesiones, invitados, envíos y videos.', 'Eventos, plantillas, música, rutas, retención; corrige correos y reenvía.', 'El panel de administración de la web.'),
-    ('Invitado', 'Ninguna. Solo conoce el `share_code` de su enlace.', 'Una sola sesión, la suya: el video. Nada más.', 'Nada.', 'La página /v/{share_code}. El video sale de R2.'),
-    ('Servidor de la web', 'La clave de servicio de Supabase, guardada como variable de entorno del servidor.', 'Todo, pero aplica las reglas antes de responder.', 'Todo, tras validar quién llama.', 'Solo corre en el servidor; nunca llega al navegador.'),
+    ('Edge', 'Un token propio por equipo, sobre HTTPS. Falta definir dónde lo guarda el equipo, sin .env (D42). En la base solo se guarda su huella (`edge_devices.api_token_hash`).', 'El evento, las plantillas activas y las rutas aprobadas que le tocan.', 'Sus sesiones, invitados, registros y estado, y las rutas del Studio. Sube el crudo a S3.', 'La API de la web, que le da un permiso temporal para S3. Nunca entra directo a la base.'),
+    ('Operador (tablet)', 'En pruebas, ninguna (D34). Antes del primer evento, acceso propio: solo el operador lanza rutas (D45).', 'La copia local de eventos, rutas y plantillas.', 'El correo del invitado, la orden de Go, y corregir un correo para reenviar.', 'El panel del operador, servido por el edge.'),
+    ('Administrador', 'Correo y contraseña, con el login de Amplify.', 'Todo: eventos, sesiones, invitados, envíos y videos.', 'Negocios, eventos, logos, plantillas, música y rutas; corrige correos y reenvía.', 'El panel de administración de la web.'),
+    ('Invitado', 'Ninguna. Solo conoce el `share_code` de su enlace.', 'Una sola sesión, la suya: el video. Nada más.', 'Nada.', 'La página /v/{share_code}. El video sale de CloudFront.'),
+    ('Servidor de la web', 'Permisos de Amplify para la base. Las demás claves salen de Parameter Store (D42).', 'Todo, pero aplica las reglas antes de responder.', 'Todo, tras validar quién llama.', 'Solo corre en el servidor; nunca llega al navegador.'),
 ]
 cols = [(16, 150), (182, 270), (468, 290), (774, 240), (1030, 266)]
 body = ''
@@ -466,19 +482,19 @@ for row in ROWS:
         inner += t
     body += box(64, y, 1312, rh, inner)
     y += rh + 8
-pr = ('**Principios**\nRLS activado en todas las tablas y ninguna política abierta al público.\nEl navegador nunca habla con Supabase: todo pasa por la web.\nLa clave de servicio vive solo en las variables de entorno de Vercel, nunca en el repositorio.\nEl token de R2 vive en el `.env` del edge, que Git ignora, y se limita al bucket.\n**Pospuesto durante las pruebas (D34):** protección de la red local del edge y capa de seguridad de Cloudflare para las URLs compartidas. El panel del operador no tiene login, así que cualquier dispositivo en el wifi del edge podría pulsar Go: es un riesgo aceptado mientras se prueba y hay que revisarlo antes de operar con público.')
-t, h = text(64 + 16, y + 20 + 14, 1312 - 32, pr, 14, 20)
+pr = ('**Principios**\nNinguna tabla abierta al público. El navegador nunca habla con la base: todo pasa por la web.\nLas claves de la nube viven en Parameter Store, nunca en el repositorio ni en un archivo `.env` (D42).\nLos videos en S3 son privados: el edge sube con un permiso temporal y el invitado descarga por CloudFront.\nDe forma remota solo se mira: nadie puede mover el brazo por internet (D43).\n**Pospuesto durante las pruebas (D34):** el acceso del panel del operador. Tiene que estar listo antes del primer evento (D45).')
+t, h = text(16, 14, 1312 - 32, pr, 14, 20)
 body += box(64, y + 20, 1312, h + 28, t, bg='#e9edfa', border='1px solid #bac6eb')
 H_ACCESO = y + 20 + h + 28 + 56
 save('Datos_Acceso.dc.html', 'Quién accede a qué', 1440, H_ACCESO, body,
-     'Quién puede leer y escribir cada cosa, y por dónde pasa. Es la propuesta de la capa de datos para la fase de pruebas.')
+     'Quién puede leer y escribir cada cosa, y por dónde pasa. Durante las pruebas el panel del operador queda sin acceso propio.')
 
 # ---------- canvas.json ----------
 cj = json.load(open('%s/canvas.json' % PROJ, encoding='utf-8'))
 new_order = [
     ('Datos_Modelo.dc.html', 'Modelo de datos', H_MODELO),
     ('Datos_Glosario.dc.html', 'Glosario de datos', H_GLOSARIO),
-    ('Datos_Columnas1.dc.html', 'Columnas: eventos e invitados', sizes['Datos_Columnas1.dc.html'][1]),
+    ('Datos_Columnas1.dc.html', 'Columnas: negocios, eventos e invitados', sizes['Datos_Columnas1.dc.html'][1]),
     ('Datos_Columnas2.dc.html', 'Columnas: la sesión', sizes['Datos_Columnas2.dc.html'][1]),
     ('Datos_Columnas3.dc.html', 'Columnas: rutas, plantillas y música', sizes['Datos_Columnas3.dc.html'][1]),
     ('Datos_Columnas4.dc.html', 'Columnas: equipos, correos y telemetría', sizes['Datos_Columnas4.dc.html'][1]),

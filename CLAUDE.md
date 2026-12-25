@@ -4,7 +4,7 @@ Guía para cualquier agente que trabaje en este repositorio (`robot-app`, remoto
 
 ## 1. Qué es
 
-Un sistema tipo *glambot* para eventos: el invitado pide su toma, un brazo robótico industrial FAIRINO FR10 ejecuta una ruta mientras una GoPro HERO10 graba, y el video sale renderizado con la plantilla del evento; el invitado lo recibe por correo y, si hay tiempo, por QR. Un nodo *edge* junto al robot orquesta la toma y renderiza sin depender de internet, y una web en Vercel entrega el video. Es un sistema comercial que opera en eventos reales con público presente: un error puede significar un brazo industrial moviéndose cuando no debe cerca de personas, o una fila de invitados detenida frente al cliente.
+Un sistema tipo *glambot* para eventos: el invitado pide su toma, un brazo robótico industrial FAIRINO FR10 ejecuta una ruta mientras una GoPro HERO10 graba, y el video sale renderizado con la plantilla del evento; el invitado lo recibe por correo y, si hay tiempo, por QR. Un nodo *edge* junto al robot orquesta y graba la toma sin depender de internet. La nube, en AWS (D39), renderiza el video y lo entrega; si no hay internet, el edge renderiza de respaldo (D40). Es un sistema comercial que opera en eventos reales con público presente: un error puede significar un brazo industrial moviéndose cuando no debe cerca de personas, o una fila de invitados detenida frente al cliente.
 
 **Estado: en diseño.** Solo está cerrado lo que Notion marca como "Decidido". El resto puede cambiar. No rellenes huecos de diseño por tu cuenta: si una tarea depende de algo pendiente en Notion, pregunta.
 
@@ -23,17 +23,19 @@ Las decisiones del proyecto viven en Notion, no en este repositorio:
 
 | Carpeta | Qué vive aquí | Qué NO vive aquí |
 |---|---|---|
-| `edge/` | Servicio Python en el mini PC junto al robot (laptop mientras tanto, D4 y D12). Todo el camino crítico del evento | Nada que necesite internet para completar una toma |
+| `edge/` | Servicio Python en la computadora junto al robot (hoy la laptop, D4 y D41). Todo el camino crítico del evento | Nada que necesite internet para completar una toma |
 | `edge/src/edge/robot/` | Cliente del SDK FAIRINO: invocar primitivas Lua con parámetros, leer el estado, vigilar la conexión y el jog del Studio | Trayectorias propias, validación de límites, seguridad física |
 | `edge/src/edge/camera/` | Cliente Open GoPro por USB: grabar, confirmar que graba, listar y descargar | Decidir cuándo grabar, procesar video |
 | `edge/src/edge/session/` | Máquina de estados de una toma, con candado e idempotencia | Llamadas directas al SDK o a la cámara, HTTP, subidas |
-| `edge/src/edge/render/` | Wrapper de ffmpeg por plantilla: un archivo final por toma | Definir el formato de plantilla, subir el resultado |
+| `edge/src/edge/render/` | Wrapper de ffmpeg por plantilla: un archivo final por toma. El mismo código corre en Lambda (principal) y en el edge (respaldo sin internet, D40) | Definir el formato de plantilla, subir el resultado |
 | `edge/src/edge/server/` | HTTP local: interfaz del operador y Studio de rutas en HTML plano, QR, página local de respaldo, PWA | Lógica de la toma, la web de la nube |
-| `edge/src/edge/uploader/` | Cola de subida con reintentos, persistente entre reinicios | Bloquear o condicionar el camino crítico |
+| `edge/src/edge/uploader/` | Cola de subida del crudo a S3 con reintentos, persistente entre reinicios | Bloquear o condicionar el camino crítico |
+| `edge/src/edge/monitor/` | Por crear (D43). Vigilante: revisa internet, robot, cámara, disco y cola, guarda registros y manda una señal a la web cada 15 s | Mover el robot, abrir otra conexión al controlador, frenar una toma |
 | `edge/tests/` | Pruebas de `edge` | Pruebas de la web, scripts de exploración |
 | `edge/tools/` | Herramientas offline: planificación de rutas (cinemática, planificador, generador del Lua, simulador, modelo del FR10), `camera-probe`, `robot-lab` (prueba el controlador: sube un Lua, lo corre con datos y vigila el estado) y `get_sdk`, que descarga el SDK de FAIRINO | Código que corra en el camino crítico de una toma |
 | `edge/vendor/`, `edge/data/` | `vendor/fairino/` es el SDK descargado; `data/` guarda la cola y las tomas locales. Git ignora ambas | Código propio |
-| `web/` | Astro en Vercel (D27) en `glam.datzoncompany.com`: página del invitado, panel de administración, API de sesiones, envío de correos y limpieza diaria, sobre Supabase (D28) | Camino crítico del evento, interfaz del operador, realtime (D14) |
+| `web/` | Astro en AWS Amplify (D39) en `glam.datzoncompany.com`: página del invitado, panel de administración y de monitoreo, API de sesiones, envío de correos con Resend y limpieza diaria, sobre su Postgres | Camino crítico del evento, interfaz del operador, realtime (D14), mover el brazo (D43) |
+| `infra/` | Por crear (D42). Terraform de S3, Lambda y CloudFront | Amplify, que se despliega con su propia herramienta; claves |
 | `docs/` | Diagramas Mermaid de lo decidido y los artifacts versionados (D29). `architecture.excalidraw` está superado por el artifact | Decisiones (viven en Notion) |
 
 Hoy el código de producción es el núcleo de `edge/src/edge/session/` con sus falsos, el adaptador de la cámara en `camera/`, el render en `render/` y un primer adaptador del robot en `robot/` (borrador: falta probarlo en el robot, ver `edge/tools/glambot-routes/NOTAS.md`); `web/` es solo el esqueleto de Astro, y `edge/tools/` guarda las herramientas de planificación. El detalle de cada carpeta está en `README.md`, el único README del repo, a propósito: cuando una carpeta gane contenido, actualiza esa tabla en lugar de crear un README nuevo. Mantén este mapa y esa tabla en sincronía.
@@ -42,17 +44,17 @@ Hoy el código de producción es el núcleo de `edge/src/edge/session/` con sus 
 
 No son negociables. Si una tarea exige romper alguna, detente y plantéalo (sección 6).
 
-1. **Una sola toma a la vez, y ningún reintento mueve el brazo dos veces.** Ningún cambio en `edge/` puede permitir dos tomas simultáneas, ni que un reintento de red (del operador, del navegador, de un cliente HTTP o de la cola) dispare un movimiento duplicado. Toda orden que termine en movimiento lleva el ID de la toma, pasa por un único candado y es idempotente: un ID ya aceptado no vuelve a mover el robot.
-   *Motivo:* hay un brazo robótico industrial con personas cerca. Es seguridad física, no elegancia. (D16)
+1. **Una sola toma a la vez, y ningún reintento mueve el brazo dos veces.** Ningún cambio en `edge/` puede permitir dos tomas simultáneas, ni que un reintento de red (del operador, del navegador, de un cliente HTTP o de la cola) dispare un movimiento duplicado. Toda orden que termine en movimiento lleva el ID de la toma, pasa por un único candado y es idempotente: un ID ya aceptado no vuelve a mover el robot. Solo el operador lanza una toma; tras un fallo o un reinicio nada se repite solo (D45).
+   *Motivo:* hay un brazo robótico industrial con personas cerca. Es seguridad física, no elegancia. (D16, D45)
 
 2. **El robot no se mueve hasta que la cámara confirma que está grabando.** La confirmación es el estado de grabación que reporta la GoPro, no un tiempo de espera supuesto. Si la confirmación no llega, la toma no arranca.
    *Motivo:* la cuenta regresiva existe para absorber el arranque de la cámara (D18). Si el brazo se mueve antes, se pierde una toma irrepetible con el invitado posando. (D18; A3 y A4 en Notion)
 
-3. **El camino crítico funciona sin internet.** Operador pide ruta → robot ejecuta → cámara graba → se renderiza: nada de ese camino puede depender de un servicio en la nube, ni para completarse ni esperando una respuesta. La nube recibe los resultados después, a través de la cola de subida.
-   *Motivo:* la zona del evento tiene que funcionar con el cable de red desconectado, y la red del salón no es confiable el día que importa. (Sección 2 de Notion; D14, D15, D17, D24)
+3. **El camino crítico funciona sin internet.** Operador pide ruta → robot ejecuta → cámara graba → el clip queda guardado en el edge: nada de ese camino puede depender de un servicio en la nube, ni para completarse ni esperando una respuesta. El render principal pasa después, en la nube, con el crudo que sube la cola; si no hay internet, el edge renderiza de respaldo (D40).
+   *Motivo:* la zona del evento tiene que funcionar con el cable de red desconectado, y la red del salón no es confiable el día que importa. (Sección 2 de Notion; D14, D15, D24, D40)
 
-4. **Del invitado solo se guarda el correo, por evento, y se anonimiza después.** No se pide nombre ni teléfono. El correo sirve únicamente para enviarle el enlace de su video. Nunca aparece en logs, trazas de error ni analítica. El registro de un envío guarda solo `session_id`, canal, timestamp y estado. Pasado el plazo configurable del evento, el correo se borra y queda un ID aleatorio de invitado; las tomas y la ubicación del video en el bucket se conservan.
-   *Motivo:* el render tarda, así que el enlace llega por correo; lo que no se necesita no se conserva ni se expone. (D30 y D31 en Notion.)
+4. **Del invitado solo se guarda el correo, por evento, y a los 7 días como máximo se borra todo.** No se pide nombre ni teléfono. El correo sirve únicamente para enviarle el enlace de su video. Nunca aparece en logs, trazas de error ni analítica. El registro de un envío guarda solo `session_id`, canal, timestamp y estado. Al vencer el plazo del evento, de 7 días como máximo, se borran videos, correos y registros de las tomas, también en el edge (D47). Los datos de cada evento van separados (D46).
+   *Motivo:* el render tarda, así que el enlace llega por correo; lo que no se necesita no se conserva ni se expone. (D30, D46 y D47 en Notion.)
 
 5. **Los IDs públicos de video son aleatorios, nunca correlativos.** Nada que aparezca en una URL, un QR o una respuesta pública puede ser un contador ni derivarse de uno.
    *Motivo:* el QR apunta a una página pública (D21). Con IDs correlativos, cualquiera podría recorrer los videos de otros invitados cambiando un número. (Indicada por el responsable del proyecto; aún no registrada como decisión en Notion.)
@@ -60,8 +62,8 @@ No son negociables. Si una tarea exige romper alguna, detente y plantéalo (secc
 6. **La interfaz del operador es HTML plano servido por el edge.** Ni app nativa ni un segundo proyecto con framework.
    *Motivo:* la tablet del operador se conecta al wifi del propio edge y tiene que operar sin internet (D15, sección 2). La única app con framework es la web en Astro (D27); otra cadena de build en el edge es complejidad sin beneficio. (Derivada de D15 y D27; la forma "HTML plano" la indicó el responsable del proyecto.)
 
-7. **El software no es la seguridad.** No escribas código que asuma ser la protección de las personas, ni desactives o esquives la parada del controlador por pérdida de comunicación.
-   *Motivo:* la seguridad la dan el paro de emergencia cableado y la parada automática del controlador; el watchdog del SDK no es seguridad certificada. (D10; E2 en Notion)
+7. **El software no es la seguridad.** No escribas código que asuma ser la protección de las personas, ni desactives o esquives una parada del controlador. Tampoco cuentes con que el brazo se detenga si se corta la comunicación: con el software actual del robot termina su ruta.
+   *Motivo:* la seguridad la dan el paro de emergencia cableado y que nadie esté al alcance del brazo mientras se mueve; el watchdog del SDK no es seguridad certificada. (D10, D44)
 
 8. **El edge elige primitivas, no genera movimiento.** `edge/` solo selecciona una primitiva Lua ya cargada en el controlador y sus parámetros; no envía trayectorias ni poses propias. Única excepción (D38): en modo Studio, con el operador presente, el edge puede mandar movimientos sueltos; nunca durante una toma ni desde el camino crítico, y el control del Studio y el candado de la toma se excluyen.
    *Motivo:* el robot valida sus propios límites antes de moverse. (D2)
@@ -72,9 +74,10 @@ No son negociables. Si una tarea exige romper alguna, detente y plantéalo (secc
 - **Los programas Lua que se cargan en el controlador no llevan ningún comentario.** Ni los escritos a mano ni los que genera un script. Si encuentras alguno, quítalo.
   *Motivo:* se leen dentro de la interfaz del robot, donde estorban y confunden. (Indicada por el responsable del proyecto.)
 - **Comentarios al mínimo en el resto del código.** Se comenta el *porqué* que no se deduce leyendo: una trampa del hardware, un dato medido, una decisión rara con su motivo. Lo que narra lo que la línea ya dice, sobra. Si hace falta contexto largo, va al README de la carpeta.
+- **Las claves no van en archivos `.env` (D42).** Las de la nube viven en AWS Parameter Store. No leas ni imprimas un `.env` que encuentres. Dónde guarda su token el edge está por decidir.
 - **`edge/` y `web/` son proyectos independientes (D36).** No se importan entre sí y cada uno tiene su `CLAUDE.md` con su foco y su política de pruebas; léelo al trabajar ahí.
 - **Pocas pruebas, solo de comportamientos que importan.** Un cambio pequeño agrega como máximo una; las líneas de prueba no superan las del código. Ninguna prueba automática toca el robot, la cámara, el correo real ni la base de producción (D36).
-- Los esquemas se definen **una sola vez**; `edge/` y `web/` los consumen, no los redefinen ni los copian. Su ubicación (`shared/` o `supabase/`) está por decidir.
+- Los esquemas se definen **una sola vez**; `edge/` y `web/` los consumen, no los redefinen ni los copian. Su ubicación está por decidir.
 - Lo ya decidido se diagrama en Mermaid dentro de `docs/`; los artifacts de diseño se versionan en `docs/artifacts/` (D29).
 
 ## 6. Cómo proponer un cambio de arquitectura

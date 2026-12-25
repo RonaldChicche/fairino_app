@@ -49,8 +49,8 @@ def table(y, cols, rows, headers):
 body = heading(168, 'Estilo de arquitectura')
 cards = [
     '**Tres capas (D1)**\nEl controlador mueve el brazo, el edge orquesta cada toma y la nube sirve el video. Cada capa trabaja en su propia escala de tiempo.',
-    '**Edge offline-first (D17, C3)**\nTodo el camino de la toma es local. Los resultados salen por una cola cuando hay internet: guardar y reenviar.',
-    '**Un solo proyecto en la nube (D27)**\nLa web y la API van juntas en Astro. Sin microservicios ni broker de mensajes. Consultas periódicas, sin tiempo real (D14).',
+    '**Edge offline-first (regla 3, C3)**\nGrabar una toma es todo local. Los videos salen por una cola cuando hay internet, y el render se hace en AWS (D40).',
+    '**Un solo proyecto en la nube (D39)**\nLa web y la API van juntas en Astro, sobre Amplify. Sin microservicios ni broker de mensajes. Consultas periódicas, sin tiempo real (D14).',
     '**Orquestación, no eventos**\n`session/` le dice a la cámara y al robot qué hacer, paso a paso. Nada reacciona a eventos sueltos.',
 ]
 s, h = card_row(204, cards)
@@ -60,12 +60,12 @@ y = 204 + h + 40
 body += heading(y, 'Patrones de diseño del edge y la web')
 cols = [(16, 210), (242, 150), (408, 660), (1084, 212)]
 rows = [
-    ('Máquina de estados', '`session/`', 'Una toma tiene pasos fijos y fallos a mitad de camino que hay que manejar.', 'Decidido (A1 pendiente)'),
+    ('Máquina de estados', '`session/`', 'Una toma tiene pasos fijos y fallos a mitad de camino que hay que manejar.', 'Decidido (D37)'),
     ('Candado e idempotencia por ID', '`session/`', 'Un reintento no puede mover el brazo dos veces (regla 1).', 'Decidido (D16)'),
     ('Cola persistente con reintentos', '`uploader/`', 'Sobrevive a reinicios y a la falta de internet.', 'Decidido (C3)'),
     ('Comando', 'primitivas Lua', 'Una orden es el nombre de una primitiva más sus parámetros, con el ID de la toma (D2).', 'Decidido (D2)'),
-    ('Adaptador', '`robot/` y `camera/`', '`session/` no habla con el SDK. Se puede probar con falsos, sin robot ni cámara.', 'Propuesto'),
-    ('Transaction script', '`web/`', 'Endpoints delgados que llaman funciones simples. Sin capas extra para una API tan chica.', 'Propuesto'),
+    ('Adaptador', '`robot/` y `camera/`', '`session/` no habla con el SDK. Se puede probar con falsos, sin robot ni cámara.', 'Decidido (D35)'),
+    ('Transaction script', '`web/`', 'Endpoints delgados que llaman funciones simples. Sin capas extra para una API tan chica.', 'Decidido (D35)'),
 ]
 s, y = table(y + 32, cols, rows, ['Patrón', 'Dónde', 'Por qué', 'Estado'])
 body += s
@@ -79,30 +79,31 @@ app = ('**Aplicación**\n'
        'Sincronización en un sentido por vez: el edge baja el catálogo antes del evento y sube los resultados después.\n'
        'Subida idempotente: el `id` lo genera el edge y la web hace upsert.')
 dat = ('**Datos**\n'
-       'Relacional: Postgres en Supabase (D28), con la clave generada del lado del edge.\n'
-       'Archivo aparte, referencia en la base: el video vive en R2 y la base guarda solo `video_bucket_key` (claim check).\n'
+       'Relacional: Postgres en Amplify (D39), con la clave generada del lado del edge.\n'
+       'Archivo aparte, referencia en la base: el video vive en S3 y la base guarda solo `video_bucket_key` (claim check).\n'
        'Versiones inmutables de las rutas: editar crea otra fila, y cada toma apunta a la suya.\n'
-       'Ciclo de vida: retención configurable y anonimización con limpieza diaria (D30, D31).\n'
+       'Ciclo de vida: todo se borra a los 7 días como máximo, con limpieza diaria (D47).\n'
        'Consistencia eventual: una toma es del edge hasta que sube, y de la nube después.\n'
        'Local en el edge: una carpeta por toma y la cola persistente. El almacenamiento de la cola no está decidido; propongo SQLite.')
 s, ch = card_row(y + 36, [app, dat], gap=24)
 body += s
 y = y + 36 + ch + 24
-nope = ('**Lo que no usamos, a propósito**\nMicroservicios, event sourcing, CQRS, DDD, un broker de mensajes, una capa de repositorios sobre Supabase y una capa de caché. No hacen falta para este tamaño y cada una añadiría piezas que mantener.')
+nope = ('**Lo que no usamos, a propósito**\nMicroservicios, event sourcing, CQRS, DDD, un broker de mensajes, una capa de repositorios sobre la base y una capa de caché. No hacen falta para este tamaño y cada una añadiría piezas que mantener.')
 t, h = text(16, 14, 1312 - 32, nope, 14, 20)
 body += box(64, y, 1312, h + 28, t, bg='#e6f3f4', border='1px solid #9bd0d4')
 H1 = y + h + 28 + 56
 B.save('Patrones_Estilo.dc.html', 'Estilo de arquitectura y patrones', 1440, H1, body,
-       'Qué estilo y qué patrones usamos hoy y por qué. Lo decidido cita su ID de Notion; lo propuesto aún no está registrado.')
+       'Qué estilo y qué patrones usamos hoy y por qué. Lo decidido cita su ID de Notion.')
 
 # ---------- Resiliencia ----------
 cols = [(16, 190), (222, 400), (638, 290), (944, 352)]
 rows = [
-    ('Robot (SDK)', 'Se aborta la toma, se detiene la cámara y queda `failed`. Nunca se reintenta el movimiento solo (reglas 1 y 7).', 'Tiempo límite en cada lectura de estado. Pasado el tiempo, cuenta como fallo.', 'El ID de la toma y el candado lo rechazan (D16).'),
+    ('Robot (SDK)', 'Se aborta la toma, se detiene la cámara y queda `failed`. Nada se repite solo: el operador lanza otra toma (D45).', 'Tiempo límite en cada lectura de estado. Pasado el tiempo, cuenta como fallo. Si se corta el cable, el brazo termina su ruta (D44).', 'El ID de la toma y el candado lo rechazan (D16).'),
     ('GoPro (USB)', 'Si no confirma que graba a tiempo, la toma no arranca (regla 2).', 'Espera acotada. No se supone un tiempo fijo.', 'Se lee el estado antes de repetir la orden de grabar.'),
-    ('Descarga y render', 'Se conserva el original, se reintenta una vez y si no queda `failed`.', 'Tiempo límite.', 'Repetir el render sobrescribe el mismo archivo.'),
-    ('Internet, R2 y la web', 'La cola reintenta con espera creciente y aleatoria, con un tope de intentos. Persiste entre reinicios (C3).', 'Tiempo límite. El camino de la toma nunca espera a la nube (regla 3).', 'El edge genera el `id` y la web hace upsert. El archivo se sube con el mismo nombre (`share_code`) y se sobrescribe.'),
-    ('Supabase', 'La web responde 503 y el edge reintenta. La página dice "preparando tu video".', 'Igual que arriba.', 'Upsert por `id`.'),
+    ('Descarga del clip', 'Se conserva en la cámara, se reintenta una vez y si no queda `failed`.', 'Tiempo límite.', 'Descargar otra vez sobrescribe el mismo archivo.'),
+    ('Render en Lambda', 'Se reintenta solo. Si falla dos veces, avisa por correo (D43). El crudo sigue en S3 hasta el día siguiente.', 'Tiempo límite. La página dice "preparando tu video".', 'Repetir el render sobrescribe el mismo archivo.'),
+    ('Internet, S3 y la web', 'La cola reintenta con espera creciente y aleatoria, con un tope de intentos. Persiste entre reinicios (C3). Sin internet, el edge renderiza de respaldo (D40).', 'Tiempo límite. El camino de la toma nunca espera a la nube (regla 3).', 'El edge genera el `id` y la web hace upsert. El archivo se sube con el mismo nombre y se sobrescribe.'),
+    ('Base de datos', 'La web responde 503 y el edge reintenta. La página dice "preparando tu video".', 'Igual que arriba.', 'Upsert por `id`.'),
     ('Servicio de correo (Resend)', 'Si el error es temporal, reintenta con espera. Si rebota, queda `bounced` y el operador corrige.', 'Si pide esperar por un límite diario, el envío pasa al día siguiente.', 'Cada envío es una fila en `email_deliveries`. El reenvío es una orden explícita con su propio ID, no un reintento ciego.'),
     ('Limpieza diaria', 'Si no corre un día, el siguiente la alcanza, porque se calcula por fecha.', 'Igual que arriba.', 'Correrla dos veces no hace nada extra.'),
 ]
@@ -112,8 +113,8 @@ body += s
 y += 24
 cards = [
     '**¿Circuit breaker?**\nSí, uno pequeño y solo en `uploader/`. El router 4G va y viene: tras unos fallos seguidos la cola se pausa y prueba con una sola petición cada cierto tiempo. Son unas 20 líneas, sin librería.\nEn robot y cámara no se usa: se falla hacia el estado seguro. En correo y web no hace falta con un solo llamador y poco volumen.',
-    '**A cuidar en un sistema de dos nodos**\nUna subida vieja no pisa un estado nuevo: el estado solo avanza.\nEl correo se envía solo cuando la subida terminó (`video_upload_status = done`).\nTras N intentos, un elemento imposible de subir pasa a `failed`.\nLa tablet muestra subidas pendientes y fallidas.\nSe propone guardar `received_at` con la hora del servidor, por si el reloj del edge está mal.',
-    '**Estado**\nDecidido: candado e idempotencia (D16), cola persistente (C3) y camino local sin nube (regla 3).\nPropuesto: el breaker en `uploader/`, la espera creciente con aleatoriedad, el tope de intentos y la visibilidad en la tablet.\nSin verificar: si el servicio de correo ofrece clave de idempotencia. Si no, el estado en `email_deliveries` evita el doble envío.',
+    '**A cuidar en un sistema de dos nodos**\nUna subida vieja no pisa un estado nuevo: el estado solo avanza.\nEl correo se envía solo cuando el render terminó (`render_status = done`).\nTras N intentos, un elemento imposible de subir pasa a `failed`.\nLa tablet muestra subidas pendientes y fallidas.\nSe propone guardar `received_at` con la hora del servidor, por si el reloj del edge está mal.',
+    '**Estado**\nDecidido: candado e idempotencia (D16), breaker y espera creciente (D35), render en la nube con respaldo local (D40).\nPor construir: la cola, y que los ID de las tomas sobrevivan a un reinicio (C10). Hoy solo están en memoria.\nSin verificar: si el servicio de correo ofrece clave de idempotencia. Si no, el estado en `email_deliveries` evita el doble envío.',
 ]
 s, ch = card_row(y, cards, gap=16)
 body += s

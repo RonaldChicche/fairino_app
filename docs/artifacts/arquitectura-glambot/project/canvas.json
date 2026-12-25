@@ -10,8 +10,8 @@
   },
   "pages": [
     {
-      "id": "page-1",
-      "name": "Arquitectura"
+      "id": "page-aws",
+      "name": "Arquitectura en AWS"
     },
     {
       "id": "page-entrega",
@@ -31,13 +31,6 @@
     }
   ],
   "boards": {
-    "Main.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 1440,
-      "h": 2328,
-      "title": "Arquitectura general"
-    },
     "Recorrido.dc.html": {
       "h": 940,
       "page": "page-entrega",
@@ -63,9 +56,9 @@
       "y": 1060
     },
     "Almacenamiento.dc.html": {
-      "h": 880,
+      "h": 704,
       "page": "page-entrega",
-      "title": "Dónde guardar los videos",
+      "title": "Dónde se guarda cada cosa",
       "w": 1440,
       "x": 1520,
       "y": 1060
@@ -126,11 +119,43 @@
       "x": 1520,
       "y": 1020
     },
+    "Aws_Arquitectura.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2176,
+      "h": 1424,
+      "title": "Arquitectura con AWS",
+      "page": "page-aws"
+    },
+    "Aws_Cambios.dc.html": {
+      "x": 2256,
+      "y": 0,
+      "w": 1440,
+      "h": 1160,
+      "title": "Cambios y costos",
+      "page": "page-aws"
+    },
+    "Aws_Monitoreo.dc.html": {
+      "x": 0,
+      "y": 1544,
+      "w": 2176,
+      "h": 1064,
+      "title": "Monitoreo",
+      "page": "page-aws"
+    },
+    "Aws_Vigilancia.dc.html": {
+      "x": 2256,
+      "y": 1544,
+      "w": 1440,
+      "h": 1104,
+      "title": "Qué se vigila",
+      "page": "page-aws"
+    },
     "Datos_Modelo.dc.html": {
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 1246,
+      "h": 1318,
       "title": "Modelo de datos",
       "page": "page-datos"
     },
@@ -138,61 +163,61 @@
       "x": 1520,
       "y": 0,
       "w": 1440,
-      "h": 1276,
+      "h": 1308,
       "title": "Glosario de datos",
       "page": "page-datos"
     },
     "Datos_Columnas1.dc.html": {
       "x": 0,
-      "y": 1396,
+      "y": 1438,
       "w": 1440,
-      "h": 1306,
-      "title": "Columnas: eventos e invitados",
+      "h": 1608,
+      "title": "Columnas: negocios, eventos e invitados",
       "page": "page-datos"
     },
     "Datos_Columnas2.dc.html": {
       "x": 1520,
-      "y": 1396,
+      "y": 1438,
       "w": 1440,
-      "h": 1268,
+      "h": 1380,
       "title": "Columnas: la sesión",
       "page": "page-datos"
     },
     "Datos_Columnas3.dc.html": {
       "x": 0,
-      "y": 2822,
+      "y": 3166,
       "w": 1440,
-      "h": 1714,
+      "h": 1760,
       "title": "Columnas: rutas, plantillas y música",
       "page": "page-datos"
     },
     "Datos_Columnas4.dc.html": {
       "x": 1520,
-      "y": 2822,
+      "y": 3166,
       "w": 1440,
-      "h": 1306,
+      "h": 1352,
       "title": "Columnas: equipos, correos y telemetría",
       "page": "page-datos"
     },
     "Datos_Uso.dc.html": {
       "x": 0,
-      "y": 4656,
+      "y": 5046,
       "w": 1440,
-      "h": 942,
+      "h": 1066,
       "title": "Cómo se usa",
       "page": "page-datos"
     },
     "Datos_Limpieza.dc.html": {
       "x": 1520,
-      "y": 4656,
+      "y": 5046,
       "w": 1440,
-      "h": 694,
+      "h": 612,
       "title": "Limpieza diaria",
       "page": "page-datos"
     },
     "Datos_Acceso.dc.html": {
       "x": 0,
-      "y": 5718,
+      "y": 6232,
       "w": 1440,
       "h": 900,
       "title": "Quién accede a qué",
@@ -202,7 +227,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 1268,
+      "h": 1248,
       "title": "Estilo y patrones",
       "page": "page-patrones"
     },
@@ -210,13 +235,12 @@
       "x": 1520,
       "y": 0,
       "w": 1440,
-      "h": 1080,
+      "h": 1192,
       "title": "Resiliencia",
       "page": "page-patrones"
     }
   },
   "order": [
-    "Main.dc.html",
     "Recorrido.dc.html",
     "Servidores.dc.html",
     "Edicion.dc.html",
@@ -227,6 +251,10 @@
     "Brazo.dc.html",
     "Ruta.dc.html",
     "Toma.dc.html",
+    "Aws_Arquitectura.dc.html",
+    "Aws_Cambios.dc.html",
+    "Aws_Monitoreo.dc.html",
+    "Aws_Vigilancia.dc.html",
     "Datos_Modelo.dc.html",
     "Datos_Glosario.dc.html",
     "Datos_Columnas1.dc.html",
@@ -262,7 +290,7 @@
       "kind": "title1",
       "maxW": 2960,
       "page": "page-datos",
-      "text": "Datos · Supabase",
+      "text": "Datos · Postgres en AWS",
       "w": 240,
       "x": 0,
       "y": -280
@@ -272,6 +300,15 @@
       "maxW": 2960,
       "page": "page-patrones",
       "text": "Patrones y resiliencia",
+      "w": 240,
+      "x": 0,
+      "y": -280
+    },
+    "titulo-aws": {
+      "kind": "title1",
+      "maxW": 3696,
+      "page": "page-aws",
+      "text": "Arquitectura en AWS",
       "w": 240,
       "x": 0,
       "y": -280

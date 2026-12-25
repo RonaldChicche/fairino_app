@@ -3,14 +3,14 @@
 Copia versionada del canvas de diseño que se publica en claude.ai. Esta carpeta es la copia durable; el artifact es privado de la cuenta del responsable.
 
 - **Enlace:** https://claude.ai/artifact/42nHLrb2JE7nskCDeWaQ3r (para que otros lo vean hay que compartirlo desde el menú Share del artifact)
-- **Versión copiada aquí:** 24, del 2026-10-24
-- **Páginas:** Arquitectura, Entrega de videos, Pantallas de la app, Datos y Patrones y resiliencia
+- **Versión copiada aquí:** 34, del 2026-12-24
+- **Páginas:** Arquitectura en AWS, Entrega de videos, Pantallas de la app, Datos y Patrones y resiliencia
 
 ## Contenido
 
 - `project/canvas.json`: índice. Lista las páginas y la posición y el tamaño de cada tablero.
-- `project/*.dc.html`: un tablero por archivo. Los de `Main`, `Datos_*` y `Patrones_*` salen de los scripts de `generators/`.
-- `generators/`: `build_main.py`, `build_datos.py` y `build_patrones.py` generan los tableros (`board_lib.py` es su código común); `check_main.py` comprueba que nada se solape. `python3 build_main.py salida.dc.html` genera `Main`; `python3 build_datos.py ../project` regenera los `Datos_*` y `python3 build_patrones.py ../project` los `Patrones_*`; ambos actualizan `canvas.json`.
+- `project/*.dc.html`: un tablero por archivo. Los de `Aws_*`, `Datos_*` y `Patrones_*` salen de los scripts de `generators/`.
+- `generators/`: `build_aws.py`, `build_datos.py` y `build_patrones.py` generan los tableros; cada uno recibe la carpeta de salida, por ejemplo `python3 build_aws.py ../project`. Los dos últimos actualizan además `canvas.json`. `board_lib.py` es código común e `icons/` guarda los logos: los oficiales de AWS y los de las demás marcas.
 
 Los `.dc.html` solo se dibujan dentro del tipo Design de Claude. En GitHub se ven como código. Para verlos hay que subirlos a un artifact de ese tipo o abrir el enlace de arriba.
 
