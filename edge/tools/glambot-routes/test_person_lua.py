@@ -26,9 +26,11 @@ WaitMs = function() if %(permit)s then v[5] = v[7] end end
 local function move(kind, count) return function(...)
   assert(select("#", ...) == count)
   local a = {...}
-  print("move", kind, a[7], a[8], a[9], a[10], a[11], a[12], a[13], kind == "J" and a[22] or a[18])
+  print("move", kind, a[7], a[8], a[9], a[10], a[11], a[12], a[13], kind == "J" and a[22] or a[19])
 end end
-MoveJ, MoveL = move("J", 29), move("L", 33)
+MoveJ, NewSplinePoint = move("J", 29), move("S", 19)
+NewSplineStart = function(kind) print("spline", kind) end
+NewSplineEnd = function() print("spline", "end") end
 dofile("%(file)s")
 print("status", v[6], v[4])
 """
@@ -56,10 +58,10 @@ def check_same_path(folder, name):
             start, status, _ = run(folder, name, {1: distance, 2: height, 3: 1})
             route, done, order = run(folder, name, {1: distance, 2: height, 3: 2})
             assert (status, done, order) == ("3", "3", "0"), (status, done, order)
-            got = start + route
-            assert [m[0] for m in got] == ["J"] + ["L"] * (p.POINTS - 1) and all(m[2] == p.CAMERA_TOOL for m in got)
-            assert start[-1][3] == route[-1][3] == -1, "el programa debe seguir vivo mientras el brazo se mueve, o no se puede detener"
-            for (_, pose, _, _), want in zip(got, wanted, strict=True):
+            assert [m[0] for m in start + route] == ["J"] + ["S"] * p.POINTS and all(m[2] == p.CAMERA_TOOL for m in start + route)
+            assert start[0][1] == route[0][1], "la spline empieza donde ya está el brazo"
+            assert start[0][3] == -1 and [m[3] for m in route] == [0] * (p.POINTS - 1) + [1]
+            for (_, pose, _, _), want in zip(route, wanted, strict=True):
                 assert math.dist(pose[:3], want[:3]) < 0.01, (pose, want)
                 assert all(abs((a - b + 180) % 360 - 180) < 0.01 for a, b in zip(pose[3:], want[3:])), (pose, want)
 

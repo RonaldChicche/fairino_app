@@ -11,8 +11,10 @@ Un programa por ruta, con tres modos. Variables de sistema:
 Las variables guardan el valor anterior incluso apagando el robot. Por eso el programa borra el ID y el permiso al
 leerlos: una orden sirve una sola vez, y darle play desde el panel no mueve nada (D16).
 La lente se calcula aquí igual que en person_routes.py; test_person_lua.py comprueba que coincidan.
-El último movimiento de cada modo va con blend -1, que espera a que el brazo llegue. Así el
-programa sigue vivo mientras el brazo se mueve y la parada tiene qué cortar.
+Los viajes van con blend -1, que espera a que el brazo llegue. Así el programa sigue vivo mientras el brazo se mueve y
+la parada tiene qué cortar.
+La ruta es una sola spline que pasa por los puntos. Con un MoveL por tramo, el siguiente arrancaba antes de terminar el
+anterior y las dos velocidades se sumaban: el brazo iba al doble en cada unión.
 Los programas salen sin comentarios a propósito.
 """
 import sys
@@ -27,7 +29,8 @@ STATUS = {-1: "el brazo no alcanza un punto de la ruta", -2: "la cámara no conf
 SPEED_MAX = 60
 TRAVEL_SPEED = 10
 ACC = 20
-BLEND_MM = 30
+# Tiempo medio por tramo de la spline, el del manual. Sin medir: si manda sobre la velocidad, la ruta no baja de 24 s.
+SPLINE_MS = 2000
 PERMIT_TIMEOUT_S = 15
 
 LENS = {
@@ -172,15 +175,17 @@ if not ready then
 end
 
 SetSysVarValue(s_var_6, 2)
-for n = 2, @points@ do
+NewSplineStart(1, @splinems@)
+for n = 1, @points@ do
   local a = joints[n]
   local p = poses[n]
-  local blend = @blend@
+  local last = 0
   if n == @points@ then
-    blend = -1
+    last = 1
   end
-  MoveL(a[1], a[2], a[3], a[4], a[5], a[6], p[1], p[2], p[3], p[4], p[5], p[6], TOOL, 0, SPEED, @acc@, 100, blend, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0)
+  NewSplinePoint(a[1], a[2], a[3], a[4], a[5], a[6], p[1], p[2], p[3], p[4], p[5], p[6], TOOL, 0, SPEED, @acc@, 100, 0, last)
 end
+NewSplineEnd()
 SetSysVarValue(s_var_6, 3)
 """
 
@@ -232,7 +237,7 @@ def program(name):
         "tool": p.CAMERA_TOOL, "seed": listed(seed), "home": listed(p.read_home()),
         "expected": listed((*position, *rotation_to_fairino_rpy(rotation))),
         "dmin": p.DISTANCE_MM[0], "dmax": p.DISTANCE_MM[1], "hmin": p.HEIGHT_MM[0], "hmax": p.HEIGHT_MM[1],
-        "speedmax": SPEED_MAX, "travel": TRAVEL_SPEED, "acc": ACC, "blend": BLEND_MM, "ticks": PERMIT_TIMEOUT_S * 100,
+        "speedmax": SPEED_MAX, "travel": TRAVEL_SPEED, "acc": ACC, "splinems": SPLINE_MS, "ticks": PERMIT_TIMEOUT_S * 100,
         "head": p.HEAD_FRAC, "aimoffset": f"({p.AIM_Z_OFFSET})", "mount": p.MOUNT_Z, "lens": p.LENS_DISTANCE_MM, "ahead": p.MAX_AHEAD_MM,
         "zmin": p.LENS_Z_MM[0], "zmax": p.LENS_Z_MM[1], "steps": p.CURVE_STEPS, "points": p.POINTS,
         "fx": f"({forward[0]})", "fy": f"({forward[1]})", "sx": f"({-forward[1] + 0.0})", "sy": f"({forward[0]})",
