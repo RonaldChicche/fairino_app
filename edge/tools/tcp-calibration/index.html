@@ -43,6 +43,11 @@
           <input id="gap" type="number" min="0" max="50" step="1"><p class="dz-input-help">Mídela con una regla. Se descuenta sola al completar el paso 2.</p></div>
       </section>
       <section class="stack">
+        <div class="dz-panel stack" id="tool" hidden>
+          <h2 class="heading">Lo que tiene cargado el robot</h2>
+          <span class="dz-status"><span><span></span><small></small></span></span>
+          <p class="data" id="tool-data"></p>
+        </div>
         <div class="dz-panel stack" id="result"></div>
         <div class="dz-panel">
           <h2 class="heading">Puntos guardados</h2>
@@ -109,8 +114,18 @@ function drawResult(r) {
     <small>Error estimado: ${mm(r.error_mm)}${r.error_deg === null ? '' : ` y ${deg(r.error_deg)}, sin contar lo que falle la vista al centrar`}</small></span></span>`
   box.querySelector('.dz-status span span').textContent = text
 }
+function drawTool(t) {
+  $('tool').hidden = !t
+  if (!t) return
+  const zero = t.tcp.every(v => Math.abs(v) < 0.1), [title, detail] = $('tool').querySelectorAll('.dz-status span span, .dz-status small')
+  $('tool').querySelector('.dz-status').dataset.state = zero ? 'ok' : 'wait'
+  title.textContent = zero ? 'TCP en cero: gira sobre el centro de la brida' : 'Tiene un TCP de otra herramienta: por eso se desplaza al girar'
+  detail.textContent = zero ? `Herramienta ${t.number}` : `Herramienta ${t.number}. Esta calibración no lo usa: mide siempre desde la brida`
+  $('tool-data').textContent = `X ${t.tcp[0]}  Y ${t.tcp[1]}  Z ${t.tcp[2]} mm · Rx ${t.tcp[3]}  Ry ${t.tcp[4]}  Rz ${t.tcp[5]}° · carga ${t.load_kg} kg · pieza ${t.workpiece}`
+}
 function draw() {
   if (!state) return
+  drawTool(state.robot.tool)
   $('robot').dataset.state = state.robot.connected ? 'ok' : state.robot.error ? 'fail' : 'wait'
   $('robot').firstElementChild.textContent = state.robot.connected ? 'Robot listo' : 'Robot sin conectar'
   $('connect').hidden = state.robot.connected; $('connect').disabled = working

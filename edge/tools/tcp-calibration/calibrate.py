@@ -119,7 +119,12 @@ class App:
 
     async def state(self) -> dict:
         connected = bool(self.robot) and self.robot.link is Link.CONNECTED
-        return {"robot": {"connected": connected, "error": self.robot_error}, "gap": self.gap,
+        tool = None
+        if connected:
+            pkg = self.robot._sdk.robot_state_pkg
+            tool = {"number": pkg.tool, "tcp": [round(v, 1) for v in pkg.toolCoord], "load_kg": round(pkg.load, 2),
+                    "workpiece": pkg.user}
+        return {"robot": {"connected": connected, "error": self.robot_error, "tool": tool}, "gap": self.gap,
                 "points": [{k: p[k] for k in ("id", "kind", "pose")} for p in self.points], "result": self.result()}
 
 
