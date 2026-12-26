@@ -112,6 +112,9 @@ async def rehearse(camera, seconds: float) -> None:
 
 async def main(args) -> None:
     camera = GoProCamera(args.serial)
+    while not (status := await camera.status()):
+        await asyncio.to_thread(input, "La cámara está apagada o desconectada. Préndela con su botón, revisa el cable y dale Enter: ")
+    print(f"Batería {status.battery_pct} % · {status.free_gb:.0f} GB libres" + (" · ¡SOBRECALENTADA!" if status.overheating else ""))
     await camera.open()
     try:
         await rehearse(camera, args.seconds)

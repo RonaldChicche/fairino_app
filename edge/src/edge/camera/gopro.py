@@ -3,6 +3,7 @@ import json
 import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 
 from open_gopro import WiredGoPro
@@ -20,11 +21,19 @@ CAPTURE = {
     121: (0, "lente Wide"),
     135: (0, "HyperSmooth apagado"),
     124: (1, "bitrate alto"),
+    59: (0, "apagado automático en Nunca"),
 }
 
 
 class CameraError(Exception):
     pass
+
+
+@dataclass
+class CameraStatus:
+    battery_pct: int
+    free_gb: float
+    overheating: bool
 
 
 class GoProCamera:
@@ -41,6 +50,14 @@ class GoProCamera:
 
     async def close(self) -> None:
         await self._gopro.close()
+
+    async def status(self) -> CameraStatus | None:
+        """None si la cámara está apagada o desconectada: por USB no se distinguen, ni se puede encender."""
+        try:
+            status = (await asyncio.to_thread(self._get_json, "/gopro/camera/state", 2))["status"]
+        except OSError:
+            return None
+        return CameraStatus(status["70"], status["54"] / 1e6, bool(status["6"]))
 
     async def prepare(self) -> None:
         """Deja la cámara en modo video con los ajustes de captura. Si no lo logra falla, y la toma no arranca."""
@@ -98,8 +115,8 @@ class GoProCamera:
     async def download(self, clip: str, dest: Path) -> None:
         await asyncio.to_thread(self._download, clip, dest)
 
-    def _get_json(self, path: str) -> dict:
-        with urllib.request.urlopen(f"http://{self._ip}:8080{path}", timeout=10) as r:
+    def _get_json(self, path: str, timeout: float = 10) -> dict:
+        with urllib.request.urlopen(f"http://{self._ip}:8080{path}", timeout=timeout) as r:
             return json.load(r)
 
     def _download(self, clip: str, dest: Path) -> None:
