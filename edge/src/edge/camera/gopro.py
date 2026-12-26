@@ -22,6 +22,7 @@ CAPTURE = {
     135: (0, "HyperSmooth apagado"),
     124: (1, "bitrate alto"),
     59: (0, "apagado automático en Nunca"),
+    112: (5, "orientación fija en horizontal"),
 }
 
 

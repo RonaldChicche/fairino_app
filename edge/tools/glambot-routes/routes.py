@@ -483,7 +483,10 @@ def lua_from_spec(spec, report=None):
 #   PC → robot: s_var_1..3 = objetivo x, y, z [mm, base] · s_var_4 = ID de toma
 #               s_var_5 = cámara grabando: el PC escribe aquí el ID de toma cuando la cámara lo confirma
 #   robot → PC: s_var_6 = estado (0 iniciado · 1 esperando cámara · 2 moviendo · 3 terminado
-#               -1 punto inalcanzable · -2 la cámara no confirmó a tiempo) · s_var_7 = ID aceptado
+#               -1 punto inalcanzable · -2 la cámara no confirmó a tiempo · -3 la herramienta activa no es la 0)
+#               s_var_7 = ID aceptado
+# La cinemática del controlador usa la herramienta activa, pero ROUTE son poses de la brida: con otra herramienta
+# los ángulos no corresponden a la pose. Se detecta comparando la brida en la postura cero.
 # El robot no se mueve hasta que s_var_5 coincide con el ID de toma (regla dura de CLAUDE.md).
 # GetForwardKin devuelve nil en la pasada de validación que hace el controlador al subir el script:
 # ahí el programa tiene que terminar sin mover nada.
@@ -498,12 +501,16 @@ local ACC = {acc}
 local BLEND_R = {blend}
 local CAMERA_TIMEOUT_TICKS = {camera_ticks}
 
-local check = GetForwardKin(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-if check == nil then
+local fx, fy, fz = GetForwardKin(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+if fz == nil then
   return
 end
 
 SetSysVarValue(s_var_6, 0)
+if math.abs(fx - ({flange_x})) + math.abs(fy - ({flange_y})) + math.abs(fz - ({flange_z})) > 1 then
+  SetSysVarValue(s_var_6, -3)
+  return
+end
 local tx = GetSysVarValue(s_var_1)
 local ty = GetSysVarValue(s_var_2)
 local tz = GetSysVarValue(s_var_3)
@@ -556,7 +563,9 @@ SetSysVarValue(s_var_6, 3)
 
 def render_lua(flange_route, seed_joints, speed, acc, blend_mm, camera_timeout_s):
     rows = ",\n".join("  {" + ", ".join(f"{v:.4f}" for v in (*wp.offset, *wp.rpy)) + "}" for wp in flange_route)
+    flange_x, flange_y, flange_z = (round(v, 1) for v in load_kinematics().forward([0.0] * 6)[:3])
     return LUA_TEMPLATE.format(
+        flange_x=flange_x, flange_y=flange_y, flange_z=flange_z,
         route_rows=rows,
         seed=", ".join(f"{v:.4f}" for v in seed_joints),
         speed=speed,

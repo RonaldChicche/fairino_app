@@ -37,7 +37,7 @@ El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con u
 ## Protocolo del `.lua` (variables de sistema)
 
 - **PC → robot:** `s_var_1..3` = objetivo x, y, z (mm, base) · `s_var_4` = ID de toma · `s_var_5` = cámara grabando (el PC escribe el ID de toma).
-- **Robot → PC:** `s_var_6` = estado (0 iniciado, 1 esperando cámara, 2 moviendo, 3 terminado, −1 punto inalcanzable, −2 la cámara no confirmó a tiempo) · `s_var_7` = ID aceptado.
+- **Robot → PC:** `s_var_6` = estado (0 iniciado, 1 esperando cámara, 2 moviendo, 3 terminado, −1 punto inalcanzable, −2 la cámara no confirmó a tiempo, −3 la herramienta activa no es la 0) · `s_var_7` = ID aceptado.
 - **Orden del programa:** comprueba que todos los puntos tienen solución antes de mover nada → espera la confirmación de la cámara → `MoveJ` al primer punto → `MoveL` por el resto.
 
 ## Hallazgos verificados en SimMachine
@@ -180,6 +180,7 @@ Medidos el 2026-10-31 con `tools/robot-lab/`. Donde difieren de lo anotado arrib
 - En modo manual `ProgramRun` devuelve 0 pero el programa no corre. `Mode(0)` pasa a automático y `Mode(1)` a manual; `robot_state_pkg.robot_mode` lo confirma.
 - Hay 20 variables de sistema (`s_var_1` a `s_var_20`), solo números, y conservan el valor entre ejecuciones y tras reiniciar.
 - Estado en vivo en `robot_state_pkg`: `program_state`, `robot_state`, `motion_done`, `mc_queue_len`, `tl_cur_pos`, `EmergencyStop`. Se da por terminado con programa y movimiento parados y la cola vacía durante 1 s.
+- **La cinemática del controlador usa la herramienta activa.** Con la 2 (`camara`) activa, `GetInverseKinRef` lleva la lente, no la brida, a la pose pedida: unos 97 mm de diferencia. Las rutas son poses de la brida, así que se corren con la herramienta 0 activa; el Lua lo comprueba y, si no, termina con −3 sin moverse (falta probar esa salida en el robot).
 - Con herramienta 0 y pieza 0 activas, `GetForwardKin` del Lua coincide con la pose real del robot a menos de 0,01 mm.
 - Prueba +100 mm en Z y vuelta, a 5 % (`z_relative.lua`, dos `MoveL` bloqueantes): dura unos 13,7 s (≈15,6 mm/s). La pose (`tl_cur_pos`) **sí se actualiza en vivo** durante el movimiento. `program_state` y `robot_state` pasan a 2 al arrancar y a 1 a la vez al terminar; `motion_done` vale 0 todo el tramo y no oscila entre los dos `MoveL`. `mc_queue_len` vale 0 siempre y no sirve como señal.
 - La señal de fin sale del flujo de estado (TCP al puerto 20004, que el SDK deja en `robot_state_pkg`), no de una variable que escriba el Lua. `GetProgramState` y `GetRobotMotionDone` del SDK solo leen ese paquete. `frame_cnt` cuenta los paquetes y sirve para detectar que el flujo se congeló.
