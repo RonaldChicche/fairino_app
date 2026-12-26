@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Patrón de calibración</title>
+<link rel="stylesheet" href="/design/tokens.css">
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { margin: 0; background: var(--plate); color: var(--on-color); font-family: var(--font-sans); text-align: center; }
+  img { display: block; width: 245mm; height: 175mm; margin: 4mm auto; image-rendering: pixelated; }
+  @media print { button { display: none; } }
+</style>
+<img src="/pattern.png" alt="Patrón de cuadros con marcas">
+<button type="button" onclick="print()">Imprimir</button>
+</html>
