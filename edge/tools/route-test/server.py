@@ -42,6 +42,12 @@ class App:
             if ping.returncode:
                 raise RuntimeError(f"no responde en {ip}. Revisa el cable de red")
             await self.robot.connect()
+            # Al 100 % para que la velocidad de la página sea la real. En automático, el modo en que corren las rutas.
+            await self.robot.set_mode(True)
+            try:
+                await self.robot.set_global_speed(100)
+            finally:
+                await self.robot.set_mode(False)
             present = await self.robot.list_programs()
             for name, lua in files.values():
                 if name not in present:

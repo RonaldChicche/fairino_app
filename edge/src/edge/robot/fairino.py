@@ -144,6 +144,10 @@ class FairinoRobot:
                 raise RuntimeError("el controlador no confirmó el cambio de modo")
             await asyncio.sleep(0.05)
 
+    async def set_global_speed(self, percent: int) -> None:
+        """Límite general del controlador: multiplica la velocidad que pide cada programa."""
+        await self._call(self._sdk.SetSpeed, percent)
+
     async def run_primitive(self, session_id: str, primitive: str, params: dict) -> None:
         async with self._operation():
             await self._run(primitive, params)
