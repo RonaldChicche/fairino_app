@@ -19,7 +19,8 @@ Rutas de glambot como programas Lua del controlador FAIRINO, generadas en el PC 
 | `planner.py` | Elige la semilla de cinemática inversa recorriendo la ruta con puntos intermedios y la IK del propio controlador, maximizando el margen a los límites |
 | `run_route.py` | Ejecuta un `.lua` de ruta en el controlador emulando el lado del PC (objetivo, ID de toma, confirmación de cámara) y registra estados y poses |
 | `person_routes.py` | Arma las rutas `persona-*` (entre ellas `persona-esquina-arco` y `persona-esquina-recta`: de una esquina superior bajan al pecho y siguen de paneo) a partir de la altura de la base y la distancia de la persona. Solo las escribe si todo el recorrido es alcanzable. Son rutas de prueba: el catálogo sigue abierto (C4) |
-| `motion.py`, `sim/play.html` | Muestra el acercamiento y la ruta completa en 3D, con cada articulación frente a sus límites. Se abre con `python3 sim/server.py --port 8766` en `http://localhost:8766/play.html`. Empieza en el primer punto encuadrado, con la cuadrícula de tercios; el acercamiento se ve aparte porque no debe salir en el video (falta recortarlo al grabar). No dibuja obstáculos ni la velocidad real |
+| `home.py`, `home.json` | Posición de reposo: de ahí sale el brazo hacia el inicio de cada ruta y ahí vuelve. `home.py` lee la postura actual, revisa que las rutas en uso se alcancen girando poco y, con `--save`, la guarda y vuelve a elegir sus posturas de inicio |
+| `motion.py`, `sim/play.html` | Muestra en 3D la ida desde el reposo, la ruta y la vuelta, con cada articulación frente a sus límites. Se abre con `python3 sim/server.py --port 8766` en `http://localhost:8766/play.html`. Empieza en el primer punto encuadrado, con la cuadrícula de tercios; la ida y la vuelta se ven aparte porque no salen en el video. No dibuja obstáculos ni la velocidad real |
 | `crane_fr5.lua` | Programa generado y **ejecutado con éxito** en SimMachine (FR5) |
 
 ## Cómo reproducir

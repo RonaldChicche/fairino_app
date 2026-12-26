@@ -25,8 +25,9 @@ ROUTES_DIR = Path(__file__).resolve().parent / "routes"
 # Los 8° son de una foto de perfil (unos 7°) y del punto 7 de la calibración (10° ± 5°): la cámara mira algo más arriba que la brida.
 CAMERA_TOOL = 2
 CAMERA_TCP = [-17.9, 18.7, 94.7, 8.0, 0.0, -90.0]
-# Postura de reposo, desde la que se acerca al primer punto. Es la del brazo tras calibrar.
-REST_JOINTS = [0.35, -83.6, 136.35, -191.41, -87.13, 92.29]
+# Reposo: de ahí sale el brazo hacia el inicio de una ruta y ahí vuelve. Se cambia con home.py.
+HOME_FILE = Path(__file__).resolve().parent / "home.json"
+HOME_JOINTS = json.loads(HOME_FILE.read_text(encoding="utf-8"))["joints"]
 # Ancho visible tras recortar 9:16 del centro de un cuadro 16:9 en Wide. Aproximado, sin medir.
 FOV_H_DEG = 42
 HEAD_FRAC = 0.935
@@ -39,27 +40,16 @@ MIN_JOINT_MARGIN_DEG = 10
 MAX_JUMP_DEG = 15
 SAMPLES = 8
 
-# Posición de la cámara en cada punto: (hacia la persona desde el eje de la base, hacia un lado, sobre la mira), mm.
-# Las fijas no dependen de --distance: así quedan siempre al alcance y al alejar a la persona solo cambia el encuadre.
-SHAPES = {
-    "persona-esquina-arco": lambda distance: swoop(distance, straight=False),
-    "persona-esquina-recta": lambda distance: swoop(distance, straight=True),
-    "persona-grua": [(900, 0, -100), (900, 0, 100), (900, 0, 300), (900, 0, 500)],
-    "persona-arco": [(870, -500, 0), (790, -260, 60), (760, 0, 120), (790, 260, 180), (870, 500, 240)],
-    "persona-acercamiento": [(550, 0, 250), (720, 0, 170), (880, 0, 90), (1000, 0, 30)],
-}
-
-
 def _ease(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3 - 2 * t)
 
 
-def swoop(distance, straight, start=(650, 450, 600), pan_ahead=780, pan_side=520, points=13):
+def swoop(distance, straight=False, start=(650, 450, 600), pan_ahead=780, pan_side=520, points=13):
     """De una esquina superior baja a la altura del pecho y sigue de paneo al otro lado, en una sola curva.
 
     El paneo es un arco alrededor de la persona (su tamaño no cambia) o, con `straight`, una recta (crece al pasar por
-    el centro). Los puntos van a igual distancia entre sí para que la velocidad sea pareja.
+    el centro).
     """
     radius = distance - pan_ahead
 
@@ -68,11 +58,38 @@ def swoop(distance, straight, start=(650, 450, 600), pan_ahead=780, pan_side=520
         low = pan_ahead if straight else distance - math.sqrt(radius ** 2 - lateral ** 2)
         return start[0] + (low - start[0]) * down, lateral, start[2] * (1 - down)
 
+    return _even(at, points)
+
+
+def arc(distance, center_ahead=760, side=500, rise=240, points=13):
+    """Rodea a la persona de derecha a izquierda a la altura del pecho, subiendo un poco."""
+    radius = distance - center_ahead
+    edge = math.asin(side / radius)
+
+    def at(t):
+        angle = edge * (2 * t - 1)
+        return distance - radius * math.cos(angle), radius * math.sin(angle), rise * t
+    return _even(at, points)
+
+
+def _even(at, points):
+    """Puntos a igual distancia entre sí sobre la curva `at(0..1)`, para que la velocidad sea pareja."""
     curve = [at(i / 400) for i in range(401)]
     lengths = [0.0]
     for a, b in zip(curve, curve[1:]):
         lengths.append(lengths[-1] + math.dist(a, b))
     return [curve[min(range(401), key=lambda i: abs(lengths[i] - lengths[-1] * n / (points - 1)))] for n in range(points)]
+
+
+# Posición de la cámara en cada punto: (hacia la persona desde el eje de la base, hacia un lado, sobre la mira), mm.
+# Las fijas no dependen de --distance: así quedan siempre al alcance y al alejar a la persona solo cambia el encuadre.
+SHAPES = {
+    "persona-esquina-arco": swoop,
+    "persona-esquina-recta": lambda distance: swoop(distance, straight=True),
+    "persona-grua": [(900, 0, -100), (900, 0, 100), (900, 0, 300), (900, 0, 500)],
+    "persona-arco": arc,
+    "persona-acercamiento": [(550, 0, 250), (720, 0, 170), (880, 0, 90), (1000, 0, 30)],
+}
 
 
 def build_spec(name, shape, args):
@@ -132,12 +149,25 @@ def follow(poses, seed):
     return margin, height, track
 
 
-def plan(spec):
+def flange_path(spec, samples=SAMPLES):
+    """Poses de la brida que siguen a la cámara a lo largo de la ruta."""
+    cameras = [RelativeWaypoint(p[:3], p[3:]) for p in camera_path(spec, samples)]
+    return [(*wp.offset, *wp.rpy) for wp in camera_to_flange(cameras, camera_tcp(spec["camera"]))]
+
+
+def route_end(spec):
+    """Articulaciones al terminar la ruta, saliendo de su postura inicial."""
+    joints = spec["seed_joints"]
+    for pose in flange_path(spec):
+        joints = kin.inverse(pose, joints)[0]
+    return joints
+
+
+def plan(spec, home=HOME_JOINTS):
     """Pone en el spec la mejor postura de partida y devuelve el resumen de la ruta. Falla si ninguna sirve."""
     target = tuple(spec["target"])
     tcp = camera_tcp(spec["camera"])
-    path = camera_path(spec, SAMPLES)
-    poses = [(*wp.offset, *wp.rpy) for wp in camera_to_flange([RelativeWaypoint(p[:3], p[3:]) for p in path], tcp)]
+    poses = flange_path(spec)
 
     outcomes = [(seed, follow(poses, seed)) for seed in kin.inverse(poses[0])]
     valid = [(seed, o) for seed, o in outcomes if not isinstance(o, str)]
@@ -145,7 +175,7 @@ def plan(spec):
         reasons = sorted({o for _, o in outcomes}) or [kin.check(poses[0])["detail"]]
         raise ValueError("; ".join(reasons))
     # La que menos gira desde el reposo: un giro grande de muñeca enreda el cable de la cámara.
-    turn = lambda joints: max(abs(a - b) for a, b in zip(joints, REST_JOINTS))
+    turn = lambda joints: max(abs(a - b) for a, b in zip(joints, home))
     seed, (margin, height, _) = min(valid, key=lambda item: turn(item[0]))
     spec["seed_joints"] = [round(v, 4) for v in seed]
     offsets = [w["offset"] for w in spec["waypoints"]]
@@ -180,7 +210,7 @@ def main():
             continue
         (ROUTES_DIR / f"{name}.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"{name}: {info['length']:.0f} mm de recorrido · cámara a {info['near']:.0f}-{info['far']:.0f} mm de la persona · "
-              f"margen articular {info['margin']:.0f}° · giro hasta el inicio {info['turn']:.0f}° · altura mínima sobre la base {info['height']:.0f} mm · "
+              f"margen articular {info['margin']:.0f}° · giro desde el reposo {info['turn']:.0f}° · altura mínima sobre la base {info['height']:.0f} mm · "
               f"puntería {info['aim']:.2f}° · horizonte {info['tilt']:.2f}°")
     return 1 if failed else 0
 

@@ -1,19 +1,26 @@
-"""Recorrido completo del brazo en una ruta, cuadro a cuadro, para verlo en sim/play.html antes de correrla."""
+"""Recorrido completo del brazo, cuadro a cuadro: del reposo al inicio, la ruta y la vuelta al reposo."""
+import json
+
 import kinematics as kin
-from person_routes import REST_JOINTS, camera_path
+from person_routes import HOME_FILE, camera_path
 from routes import RelativeWaypoint, camera_tcp, camera_to_flange, flange_to_camera_point
 
-APPROACH_FRAMES = 80
-ROUTE_SAMPLES = 40
+TRAVEL_FRAMES = 80
+ROUTE_SAMPLES = 16
 
 
-def motion(spec, start=REST_JOINTS):
-    """Acercamiento (MoveJ: cada articulación avanza a la par) y ruta (MoveL de la lente). Falla si un punto no se alcanza."""
+def travel(start, end):
+    """Movimiento articular (MoveJ): todas las articulaciones salen y llegan a la vez."""
+    return [[a + (b - a) * k / TRAVEL_FRAMES for a, b in zip(start, end)] for k in range(TRAVEL_FRAMES + 1)]
+
+
+def motion(spec):
+    """Cuadros de `ida` (del reposo al inicio), `ruta` y `vuelta`. Falla si la ruta tiene un punto que no se alcanza."""
     if not spec["camera"].get("tool"):
         raise ValueError("la simulación es para rutas que usan la herramienta de la cámara")
+    home = json.loads(HOME_FILE.read_text(encoding="utf-8"))["joints"]
     tcp, seed = camera_tcp(spec["camera"]), spec["seed_joints"]
-    track = [("acercamiento", [a + (b - a) * k / APPROACH_FRAMES for a, b in zip(start, seed)])
-             for k in range(APPROACH_FRAMES + 1)]
+    track = [("ida", joints) for joints in travel(home, seed)]
     ref = seed
     for pose in camera_path(spec, ROUTE_SAMPLES):
         flange = camera_to_flange([RelativeWaypoint(pose[:3], pose[3:])], tcp)[0]
@@ -22,6 +29,7 @@ def motion(spec, start=REST_JOINTS):
             raise ValueError("el brazo no alcanza todo el recorrido")
         ref = solutions[0]
         track.append(("ruta", ref))
+    track += [("vuelta", joints) for joints in travel(ref, home)]
 
     frames = []
     for phase, joints in track:

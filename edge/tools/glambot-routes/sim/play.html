@@ -55,7 +55,7 @@
         </div>
         <input type="range" id="time" min="0" value="0" aria-label="Momento del recorrido">
         <span class="dz-status" id="framing"><span></span></span>
-        <label class="check"><input type="checkbox" id="approach">Mostrar también cómo se acomoda el brazo antes del video</label>
+        <label class="check"><input type="checkbox" id="approach">Mostrar también la ida desde el reposo y la vuelta</label>
         <p class="muted">Arrastra para girar la vista y usa la rueda para acercarte. Es una simulación: el brazo real no se mueve. La velocidad en pantalla no es la real, y la mesa es aproximada. No aparecen la repisa, las luces ni el cable.</p>
       </section>
       <section class="stack">
@@ -73,7 +73,7 @@
 import * as THREE from "three"
 const $ = id => document.getElementById(id)
 const NEAR = 15, SECONDS = 12
-const ROUTES = [["persona-esquina-arco", "Esquina y arco"], ["persona-esquina-recta", "Esquina y recta"], ["persona-acercamiento", "Acercamiento"], ["persona-grua", "Grúa"], ["persona-arco", "Arco"]]
+const ROUTES = [["persona-esquina-arco", "Esquina y arco"], ["persona-arco", "Arco"]]
 const token = name => new THREE.Color(getComputedStyle(document.querySelector(".dz-app")).getPropertyValue(name).trim())
 const view = $("view")
 const renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -102,7 +102,7 @@ function ball(p, radius, material) {
 }
 function empty(group) { group.traverse(o => o.geometry?.dispose()); group.clear() }
 
-let data = null, at = 0, from = 0, playing = false, last = 0, name = ""
+let data = null, at = 0, from = 0, until = 0, playing = false, last = 0, name = ""
 function build() {
   empty(world)
   const floor = -data.mount_z, [x, y] = data.target, h = data.person_height
@@ -144,7 +144,7 @@ function joints() {
     row.innerHTML = `<b>J${i + 1}</b><div class="bar"><i class="edge" style="left:0;width:${pct(lo + NEAR)}%"></i><i class="edge" style="right:0;width:${pct(lo + NEAR)}%"></i><i class="span" style="left:${pct(min)}%;width:${pct(max) - pct(min)}%"></i><i class="now"></i></div><span class="data"></span><small>De ${lo}° a ${hi}°. Lo más cerca del límite: ${margin.toFixed(0)}°</small>`
     $("joints").append(row)
   })
-  const f = data.frames[worst.k], when = worst.k === 0 ? "en la postura de reposo, antes de moverse" : f.phase === "ruta" ? "durante la ruta" : "al acercarse al inicio"
+  const f = data.frames[worst.k], when = worst.k === 0 ? "en reposo" : { ida: "al ir a la posición inicial", ruta: "durante el video", vuelta: "al volver al reposo" }[f.phase]
   $("verdict").dataset.state = worst.margin < NEAR ? "fail" : "ok"
   $("verdict").firstElementChild.textContent = `${worst.margin < NEAR ? "Muy cerca de un límite" : "Ninguna llega a su límite"}. La más justa es J${worst.i + 1}: le quedan ${worst.margin.toFixed(0)}° ${when}.`
 }
@@ -167,7 +167,7 @@ function draw() {
   $("shot").dataset.off = f.phase === "ruta" ? 0 : 1
   $("shot").lastElementChild.textContent = f.phase === "ruta" ? "El video" : "No sale en el video"
   $("phase").dataset.state = f.phase === "ruta" ? "ok" : "wait"
-  $("phase").firstElementChild.textContent = f.phase === "ruta" ? "Ruta: esto es el video" : "Acomodándose: esto no sale en el video"
+  $("phase").firstElementChild.textContent = { ida: "Del reposo a la posición inicial. No sale en el video", ruta: "Ruta: esto es el video", vuelta: "De vuelta al reposo. No sale en el video" }[f.phase]
   document.querySelectorAll(".joint").forEach((row, i) => {
     const [lo, hi] = data.limits[i], v = f.joints[i]
     row.querySelector(".now").style.left = `${(v - lo) / (hi - lo) * 100}%`
@@ -187,27 +187,28 @@ function draw() {
 function setPlaying(on) { playing = on; $("play").textContent = on ? "Pausar" : "Ver movimiento"; last = performance.now(); if (on) requestAnimationFrame(step) }
 function step(now) {
   if (!playing) return
-  at += (now - last) / 1000 * (data.frames.length - 1 - from) / SECONDS; last = now
-  if (at >= data.frames.length - 1) { at = data.frames.length - 1; setPlaying(false) }
+  at += (now - last) / 1000 * (until - from) / SECONDS; last = now
+  if (at >= until) { at = until; setPlaying(false) }
   draw(); requestAnimationFrame(step)
 }
 function begin() {
   setPlaying(false)
-  from = $("approach").checked ? 0 : data.frames.findIndex(f => f.phase === "ruta")
-  at = $("time").min = from; draw()
+  const all = $("approach").checked, count = data.frames.length
+  from = all ? 0 : data.frames.findIndex(f => f.phase === "ruta")
+  until = all ? count - 1 : count - 1 - data.frames.filter(f => f.phase === "vuelta").length
+  $("time").min = from; $("time").max = until; at = from; draw()
 }
 async function open(route) {
   setPlaying(false); $("notice").hidden = true
   const res = await fetch(`/api/motion/${route}`), body = await res.json()
   if (!res.ok) { $("notice").textContent = `No se puede ver esta ruta: ${body.error}.`; $("notice").hidden = false; return }
-  data = body; name = route; $("time").max = data.frames.length - 1
-  document.querySelectorAll("#routes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.route === name))
+  data = body; name = route;   document.querySelectorAll("#routes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.route === name))
   build(); joints(); framing(); begin()
 }
 for (const [route, label] of ROUTES) {
   const b = document.createElement("button"); b.type = "button"; b.dataset.route = route; b.textContent = label; b.onclick = () => open(route); $("routes").append(b)
 }
-$("play").onclick = () => { if (!playing && at >= data.frames.length - 1) at = from; setPlaying(!playing) }
+$("play").onclick = () => { if (!playing && at >= until) at = from; setPlaying(!playing) }
 $("approach").onchange = begin
 $("time").oninput = () => { setPlaying(false); at = +$("time").value; draw() }
 let grab = null
