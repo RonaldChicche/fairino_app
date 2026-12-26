@@ -77,9 +77,9 @@ class App:
             "phase": stage.phase, "stopping": stage.stopping and stage.phase != "idle", "runaway": stage.still_moving, "count": stage.count, "place": place, "message": stage.message, "error": stage.error or problem,
             "robot": self.robot_error or ("" if connected else "Se perdió la conexión con el robot. Si el brazo se está moviendo, usa el paro de emergencia."),
             "camera": camera, "battery": status and status.battery_pct, "free": status and round(status.free_gb),
-            "stop_works": stage.stop_works,
-            "can": {"test": stage.phase == "idle" and connected, "start": idle and not camera and not problem and place != "start", "go": idle and not camera and place == "start",
-                    "home": idle and place != "home", "stop": stage.phase not in ("idle", "saving")},
+            "stop_works": stage.stop_works, "saving": stage.saving,
+            "can": {"test": stage.phase == "idle" and connected, "start": idle and not camera and not problem and place != "start", "go": idle and not camera and place == "start" and not stage.saving,
+                    "home": idle and place != "home", "stop": stage.phase != "idle"},
             "takes": [{k: t.get(k) for k in ("id", "route", "distance", "height", "speed", "seconds", "mm", "delay", "raw_mb", "slow")} for t in stage.takes],
         }
 

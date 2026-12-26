@@ -69,6 +69,7 @@ class Stage:
         self._stop_asked: float | None = None
         self.still_moving = False
         self.stop_works = False
+        self._saving: asyncio.Task | None = None
 
     # Lo que se ve
 
@@ -82,7 +83,7 @@ class Stage:
                 self._joints = None
         else:
             self._joints = None
-        if not self._busy.locked():
+        if not self._busy.locked() and not self.saving:
             self.camera_status = await self._camera.status()
 
     def camera_problem(self) -> str | None:
@@ -192,13 +193,36 @@ class Stage:
             raise Problem("El brazo no está en la posición inicial de esta ruta.")
         async with self._busy:
             await self._check_camera()
+            if self.saving:
+                raise Problem("Espera a que termine el video de la toma anterior.")
+            take = None
             try:
                 await self._camera.open()
                 await self._robot.set_mode(True)
-                await self._take(route, distance, height, speed, info)
+                take = await self._take(route, distance, height, speed, info)
             finally:
                 await self._rest_mode()
+                if take is None:
+                    await self._camera.close()
+            # El video se prepara aparte: el brazo queda libre para volver al reposo.
+            if take:
+                self._saving = asyncio.create_task(self._save(take))
+
+    @property
+    def saving(self) -> bool:
+        return self._saving is not None and not self._saving.done()
+
+    async def _save(self, take: dict) -> None:
+        try:
+            try:
+                await self._camera.download(take["clip"], take["folder"] / "raw.mp4")
+            finally:
                 await self._camera.close()
+            take["raw_mb"] = round((take["folder"] / "raw.mp4").stat().st_size / 1e6)
+            take["slow"] = await self._renderer(take["folder"], take.get("cut"))
+            self.takes.insert(0, take)
+        except Exception as exc:
+            self.error = f"No se pudo preparar el video: {exc or type(exc).__name__}. El clip sigue en la tarjeta de la cámara."
 
     async def stop(self) -> None:
         """Ayuda al operador, no protege a nadie: para eso está el paro de emergencia físico (D50)."""
@@ -264,7 +288,7 @@ class Stage:
         if self._stop.is_set() or person_routes.turn(self._joints, goal) >= AT_DEG:
             raise Problem("El brazo se detuvo antes de llegar.")
 
-    async def _take(self, route: str, distance: float, height: float, speed: float, info: dict) -> None:
+    async def _take(self, route: str, distance: float, height: float, speed: float, info: dict) -> dict | None:
         take = {"id": str(uuid.uuid4()), "route": route, "distance": distance, "height": height, "speed": speed}
         zero = time.monotonic() + self._countdown
         manager = SessionManager(_Arm(self, zero, take), self._camera, _Video(self, take))
@@ -282,14 +306,15 @@ class Stage:
             self.count = 0
         if running is None:
             self.message = "Cancelado. El brazo no se movió."
-            return
+            return None
         session = await running
         if self._stop.is_set() and "seconds" not in take and session.state is not State.DONE:
             self.message = "Cancelado. El brazo no se movió."
-            return
+            return None
         if session.state is not State.DONE:
             raise Problem("Detenido." if self._stop.is_set() else f"La toma no salió: {session.error}")
         self.message = "Listo. La persona puede salir."
+        return take
 
     @staticmethod
     def _explain(exc: RunFailed) -> str:
@@ -353,17 +378,13 @@ class _Arm:
 
 
 class _Video:
+    """Solo anota qué clip es: descargarlo y procesarlo no debe retener el brazo."""
+
     def __init__(self, stage: Stage, take: dict):
         self._stage, self._take = stage, take
 
     async def render(self, session_id: str) -> str:
-        stage = self._stage
-        stage.phase = "saving"
         folder = DATA / session_id
         folder.mkdir(parents=True, exist_ok=True)
-        raw = folder / "raw.mp4"
-        await stage._camera.download(await stage._camera.last_clip(), raw)
-        self._take["raw_mb"] = round(raw.stat().st_size / 1e6)
-        self._take["slow"] = await stage._renderer(folder, self._take.get("cut"))
-        stage.takes.insert(0, self._take)
-        return str(folder / "final.mp4")
+        self._take.update(folder=folder, clip=await self._stage._camera.last_clip())
+        return str(folder)
