@@ -13,8 +13,14 @@
   .dz-split { --side: 440px; }
   #view { position: relative; height: min(64vh, 640px); min-height: 380px; border: 1px solid var(--line); background: var(--bg-2); touch-action: none; }
   #view canvas { position: absolute; inset: 0; }
-  #shot { position: absolute; right: 12px; top: 12px; width: 150px; aspect-ratio: 9/16; border: 1px solid var(--line-strong); pointer-events: none; }
+  #shot { position: absolute; right: 12px; top: 12px; width: clamp(130px, 24%, 230px); aspect-ratio: 9/16; border: 1px solid var(--line-strong); pointer-events: none; }
   #shot span { position: absolute; top: 100%; right: 0; padding-top: 4px; font-size: 15px; color: var(--muted); }
+  #shot i { position: absolute; background: var(--ink); opacity: .35; }
+  #shot i:nth-of-type(-n+2) { top: 0; bottom: 0; width: 1px; }
+  #shot i:nth-of-type(n+3) { left: 0; right: 0; height: 1px; }
+  #shot[data-off="1"] { opacity: .35; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: var(--touch); font-size: 16px; }
+  .check input { width: 24px; height: 24px; accent-color: var(--lime); }
   #time { width: 100%; height: 40px; accent-color: var(--lime); }
   .play { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .joint { display: grid; grid-template-columns: 36px 1fr 96px; gap: 4px 12px; align-items: center; }
@@ -42,12 +48,14 @@
     <div class="dz-notice" data-state="fail" id="notice" role="alert" hidden></div>
     <div class="dz-split">
       <section class="stack">
-        <div id="view"><div id="shot"><span>Lo que graba</span></div></div>
+        <div id="view"><div id="shot"><i style="left:33.33%"></i><i style="left:66.67%"></i><i style="top:33.33%"></i><i style="top:66.67%"></i><span>El video</span></div></div>
         <div class="play">
           <button type="button" class="dz-btn" id="play">Ver movimiento</button>
           <span class="dz-status" id="phase" data-state="wait"><span></span></span>
         </div>
         <input type="range" id="time" min="0" value="0" aria-label="Momento del recorrido">
+        <span class="dz-status" id="framing"><span></span></span>
+        <label class="check"><input type="checkbox" id="approach">Mostrar también cómo se acomoda el brazo antes del video</label>
         <p class="muted">Arrastra para girar la vista y usa la rueda para acercarte. Es una simulación: el brazo real no se mueve. La velocidad en pantalla no es la real, y la mesa es aproximada. No aparecen la repisa, las luces ni el cable.</p>
       </section>
       <section class="stack">
@@ -64,8 +72,8 @@
 <script type="module">
 import * as THREE from "three"
 const $ = id => document.getElementById(id)
-const NEAR = 15, SECONDS = 14
-const ROUTES = [["persona-acercamiento", "Acercamiento"], ["persona-grua", "Grúa"], ["persona-arco", "Arco"]]
+const NEAR = 15, SECONDS = 12
+const ROUTES = [["persona-esquina-arco", "Esquina y arco"], ["persona-esquina-recta", "Esquina y recta"], ["persona-acercamiento", "Acercamiento"], ["persona-grua", "Grúa"], ["persona-arco", "Arco"]]
 const token = name => new THREE.Color(getComputedStyle(document.querySelector(".dz-app")).getPropertyValue(name).trim())
 const view = $("view")
 const renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -94,7 +102,7 @@ function ball(p, radius, material) {
 }
 function empty(group) { group.traverse(o => o.geometry?.dispose()); group.clear() }
 
-let data = null, at = 0, playing = false, last = 0, name = ""
+let data = null, at = 0, from = 0, playing = false, last = 0, name = ""
 function build() {
   empty(world)
   const floor = -data.mount_z, [x, y] = data.target, h = data.person_height
@@ -108,6 +116,22 @@ function build() {
   lens.fov = 2 * Math.atan(half * 16 / 9) * 180 / Math.PI; lens.updateProjectionMatrix()
 }
 
+// Dónde cae en el cuadro un punto del centro de la persona, a `height` mm del piso: 0, 0 arriba a la izquierda y 1, 1 abajo a la derecha.
+function place(f, height) {
+  const r = f.rotation, half = Math.tan(data.fov_h_deg * Math.PI / 360)
+  const v = [data.target[0] - f.lens[0], data.target[1] - f.lens[1], height - data.mount_z - f.lens[2]]
+  const [x, y, z] = [0, 1, 2].map(c => r[0][c] * v[0] + r[1][c] * v[1] + r[2][c] * v[2])
+  return [.5 + x / z / half / 2, .5 + y / z / (half * 16 / 9) / 2]
+}
+function framing() {
+  const route = data.frames.filter(f => f.phase === "ruta"), h = data.person_height
+  const side = Math.max(...route.map(f => Math.abs(place(f, h * .76)[0] - .5))), eyes = route.map(f => place(f, h * .935)[1]), top = Math.min(...route.map(f => place(f, h)[1]))
+  const ok = side < .02 && top > .03, pct = v => `${Math.round(v * 100)} %`
+  $("framing").dataset.state = ok ? "ok" : "fail"
+  $("framing").firstElementChild.textContent = ok
+    ? `Persona siempre al centro. Los ojos quedan entre el ${pct(Math.min(...eyes))} y el ${pct(Math.max(...eyes))} desde arriba; la línea del tercio está en el 33 %.`
+    : "La persona se sale del centro o se le corta la cabeza."
+}
 const range = i => data.frames.map(f => f.joints[i])
 function joints() {
   $("joints").replaceChildren()
@@ -140,8 +164,10 @@ function draw() {
   lens.position.set(...f.lens)
   lens.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(col(0), col(1).negate(), col(2).negate()))
   $("time").value = Math.round(at)
+  $("shot").dataset.off = f.phase === "ruta" ? 0 : 1
+  $("shot").lastElementChild.textContent = f.phase === "ruta" ? "El video" : "No sale en el video"
   $("phase").dataset.state = f.phase === "ruta" ? "ok" : "wait"
-  $("phase").firstElementChild.textContent = f.phase === "ruta" ? "Ruta: aquí graba lo que se usa" : "Acercándose al punto de inicio"
+  $("phase").firstElementChild.textContent = f.phase === "ruta" ? "Ruta: esto es el video" : "Acomodándose: esto no sale en el video"
   document.querySelectorAll(".joint").forEach((row, i) => {
     const [lo, hi] = data.limits[i], v = f.joints[i]
     row.querySelector(".now").style.left = `${(v - lo) / (hi - lo) * 100}%`
@@ -161,22 +187,28 @@ function draw() {
 function setPlaying(on) { playing = on; $("play").textContent = on ? "Pausar" : "Ver movimiento"; last = performance.now(); if (on) requestAnimationFrame(step) }
 function step(now) {
   if (!playing) return
-  at += (now - last) / 1000 * (data.frames.length - 1) / SECONDS; last = now
+  at += (now - last) / 1000 * (data.frames.length - 1 - from) / SECONDS; last = now
   if (at >= data.frames.length - 1) { at = data.frames.length - 1; setPlaying(false) }
   draw(); requestAnimationFrame(step)
+}
+function begin() {
+  setPlaying(false)
+  from = $("approach").checked ? 0 : data.frames.findIndex(f => f.phase === "ruta")
+  at = $("time").min = from; draw()
 }
 async function open(route) {
   setPlaying(false); $("notice").hidden = true
   const res = await fetch(`/api/motion/${route}`), body = await res.json()
   if (!res.ok) { $("notice").textContent = `No se puede ver esta ruta: ${body.error}.`; $("notice").hidden = false; return }
-  data = body; name = route; at = 0; $("time").max = data.frames.length - 1
+  data = body; name = route; $("time").max = data.frames.length - 1
   document.querySelectorAll("#routes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.route === name))
-  build(); joints(); draw()
+  build(); joints(); framing(); begin()
 }
 for (const [route, label] of ROUTES) {
   const b = document.createElement("button"); b.type = "button"; b.dataset.route = route; b.textContent = label; b.onclick = () => open(route); $("routes").append(b)
 }
-$("play").onclick = () => { if (!playing && at >= data.frames.length - 1) at = 0; setPlaying(!playing) }
+$("play").onclick = () => { if (!playing && at >= data.frames.length - 1) at = from; setPlaying(!playing) }
+$("approach").onchange = begin
 $("time").oninput = () => { setPlaying(false); at = +$("time").value; draw() }
 let grab = null
 view.onpointerdown = e => { grab = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId) }

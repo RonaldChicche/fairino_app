@@ -18,8 +18,8 @@ Rutas de glambot como programas Lua del controlador FAIRINO, generadas en el PC 
 | `routes.py` | Geometría "mirar a un punto" en la convención FAIRINO (R = Rz·Ry·Rx), grúa vertical relativa al objetivo, conversión cámara → brida, interpolación de poses y generador del `.lua` |
 | `planner.py` | Elige la semilla de cinemática inversa recorriendo la ruta con puntos intermedios y la IK del propio controlador, maximizando el margen a los límites |
 | `run_route.py` | Ejecuta un `.lua` de ruta en el controlador emulando el lado del PC (objetivo, ID de toma, confirmación de cámara) y registra estados y poses |
-| `person_routes.py` | Arma `persona-grua`, `persona-arco` y `persona-acercamiento` a partir de la altura de la base y la distancia de la persona. Solo las escribe si todo el recorrido es alcanzable. Son rutas de prueba: el catálogo sigue abierto (C4) |
-| `motion.py`, `sim/play.html` | Muestra el acercamiento y la ruta completa en 3D, con cada articulación frente a sus límites. Se abre con `python3 sim/server.py --port 8766` en `http://localhost:8766/play.html`. No dibuja obstáculos ni la velocidad real |
+| `person_routes.py` | Arma las rutas `persona-*` (entre ellas `persona-esquina-arco` y `persona-esquina-recta`: de una esquina superior bajan al pecho y siguen de paneo) a partir de la altura de la base y la distancia de la persona. Solo las escribe si todo el recorrido es alcanzable. Son rutas de prueba: el catálogo sigue abierto (C4) |
+| `motion.py`, `sim/play.html` | Muestra el acercamiento y la ruta completa en 3D, con cada articulación frente a sus límites. Se abre con `python3 sim/server.py --port 8766` en `http://localhost:8766/play.html`. Empieza en el primer punto encuadrado, con la cuadrícula de tercios; el acercamiento se ve aparte porque no debe salir en el video (falta recortarlo al grabar). No dibuja obstáculos ni la velocidad real |
 | `crane_fr5.lua` | Programa generado y **ejecutado con éxito** en SimMachine (FR5) |
 
 ## Cómo reproducir

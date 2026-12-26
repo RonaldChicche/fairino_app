@@ -1,0 +1,232 @@
+{
+  "name": "persona-esquina-arco",
+  "target": [
+    -2000.0,
+    0.0,
+    515.5
+  ],
+  "subject_height": 1700.0,
+  "aim_z_offset": -300,
+  "robot": {
+    "mount_z": 774.0,
+    "reach_mm": 1400
+  },
+  "camera": {
+    "fov_h_deg": 42,
+    "tool": 2,
+    "tcp": [
+      -17.9,
+      18.7,
+      94.7,
+      8.0,
+      0.0,
+      -90.0
+    ]
+  },
+  "motion": {
+    "speed": 10,
+    "acc": 20,
+    "blend_mm": 30,
+    "camera_timeout_s": 30
+  },
+  "seed_joints": [
+    32.5339,
+    -85.9786,
+    61.5744,
+    -112.0965,
+    -131.8215,
+    122.3242
+  ],
+  "waypoints": [
+    {
+      "id": 1,
+      "offset": [
+        1350.0,
+        -450.0,
+        600.0
+      ]
+    },
+    {
+      "id": 2,
+      "offset": [
+        1311.9,
+        -447.2,
+        493.7
+      ]
+    },
+    {
+      "id": 3,
+      "offset": [
+        1278.6,
+        -415.3,
+        388.8
+      ]
+    },
+    {
+      "id": 4,
+      "offset": [
+        1254.5,
+        -365.5,
+        291.8
+      ]
+    },
+    {
+      "id": 5,
+      "offset": [
+        1238.0,
+        -301.5,
+        199.5
+      ]
+    },
+    {
+      "id": 6,
+      "offset": [
+        1228.3,
+        -225.0,
+        116.1
+      ]
+    },
+    {
+      "id": 7,
+      "offset": [
+        1223.4,
+        -135.3,
+        47.5
+      ]
+    },
+    {
+      "id": 8,
+      "offset": [
+        1220.7,
+        -31.0,
+        5.2
+      ]
+    },
+    {
+      "id": 9,
+      "offset": [
+        1217.1,
+        84.5,
+        0.0
+      ]
+    },
+    {
+      "id": 10,
+      "offset": [
+        1203.9,
+        197.5,
+        0.0
+      ]
+    },
+    {
+      "id": 11,
+      "offset": [
+        1181.1,
+        305.6,
+        0.0
+      ]
+    },
+    {
+      "id": 12,
+      "offset": [
+        1147.3,
+        414.9,
+        0.0
+      ]
+    },
+    {
+      "id": 13,
+      "offset": [
+        1103.6,
+        520.0,
+        0.0
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 1,
+      "to": 2,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 3,
+      "to": 4,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 4,
+      "to": 5,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 5,
+      "to": 6,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 6,
+      "to": 7,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 7,
+      "to": 8,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 8,
+      "to": 9,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 9,
+      "to": 10,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 10,
+      "to": 11,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 11,
+      "to": 12,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 12,
+      "to": 13,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    }
+  ]
+}

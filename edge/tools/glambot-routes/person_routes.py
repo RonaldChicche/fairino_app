@@ -40,12 +40,39 @@ MAX_JUMP_DEG = 15
 SAMPLES = 8
 
 # Posición de la cámara en cada punto: (hacia la persona desde el eje de la base, hacia un lado, sobre la mira), mm.
-# No dependen de --distance: así la ruta queda siempre al alcance y al alejar a la persona solo cambia el encuadre.
+# Las fijas no dependen de --distance: así quedan siempre al alcance y al alejar a la persona solo cambia el encuadre.
 SHAPES = {
+    "persona-esquina-arco": lambda distance: swoop(distance, straight=False),
+    "persona-esquina-recta": lambda distance: swoop(distance, straight=True),
     "persona-grua": [(900, 0, -100), (900, 0, 100), (900, 0, 300), (900, 0, 500)],
     "persona-arco": [(870, -500, 0), (790, -260, 60), (760, 0, 120), (790, 260, 180), (870, 500, 240)],
     "persona-acercamiento": [(550, 0, 250), (720, 0, 170), (880, 0, 90), (1000, 0, 30)],
 }
+
+
+def _ease(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def swoop(distance, straight, start=(650, 450, 600), pan_ahead=780, pan_side=520, points=13):
+    """De una esquina superior baja a la altura del pecho y sigue de paneo al otro lado, en una sola curva.
+
+    El paneo es un arco alrededor de la persona (su tamaño no cambia) o, con `straight`, una recta (crece al pasar por
+    el centro). Los puntos van a igual distancia entre sí para que la velocidad sea pareja.
+    """
+    radius = distance - pan_ahead
+
+    def at(t):
+        down, lateral = _ease(t / 0.55), start[1] - (start[1] + pan_side) * _ease((t - 0.12) / 0.88)
+        low = pan_ahead if straight else distance - math.sqrt(radius ** 2 - lateral ** 2)
+        return start[0] + (low - start[0]) * down, lateral, start[2] * (1 - down)
+
+    curve = [at(i / 400) for i in range(401)]
+    lengths = [0.0]
+    for a, b in zip(curve, curve[1:]):
+        lengths.append(lengths[-1] + math.dist(a, b))
+    return [curve[min(range(401), key=lambda i: abs(lengths[i] - lengths[-1] * n / (points - 1)))] for n in range(points)]
 
 
 def build_spec(name, shape, args):
@@ -53,9 +80,10 @@ def build_spec(name, shape, args):
     head = HEAD_FRAC * args.person_height
     target = [args.distance * math.cos(direction), args.distance * math.sin(direction),
               head + AIM_Z_OFFSET - args.mount_z]
+    points = shape(args.distance) if callable(shape) else shape
     waypoints = []
     forward, side = (math.cos(direction), math.sin(direction)), (-math.sin(direction), math.cos(direction))
-    for i, (ahead, lateral, dz) in enumerate(shape, 1):
+    for i, (ahead, lateral, dz) in enumerate(points, 1):
         back = ahead - args.distance
         offset = [back * forward[0] + lateral * side[0], back * forward[1] + lateral * side[1], dz]
         waypoints.append({"id": i, "offset": [round(v, 1) for v in offset]})
@@ -66,7 +94,7 @@ def build_spec(name, shape, args):
         "aim_z_offset": AIM_Z_OFFSET,
         "robot": {"mount_z": args.mount_z, "reach_mm": 1400},
         "camera": {"fov_h_deg": FOV_H_DEG, "tool": CAMERA_TOOL, "tcp": CAMERA_TCP},
-        "motion": {"speed": 10, "acc": 20, "blend_mm": 10, "camera_timeout_s": 30},
+        "motion": {"speed": 10, "acc": 20, "blend_mm": 30 if callable(shape) else 10, "camera_timeout_s": 30},
         "seed_joints": None,
         "waypoints": waypoints,
         "segments": [{"from": i, "to": i + 1, "type": "line", "bulge_mm": 0, "samples": 6}
