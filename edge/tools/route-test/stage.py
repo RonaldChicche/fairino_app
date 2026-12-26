@@ -25,6 +25,7 @@ MODES = {"start": 1, "record": 2, "home": 3}
 COUNTDOWN_S = 5
 CAMERA_LEAD_S = 3
 AT_DEG = 0.5
+STOP_LIMIT_S = 1.5
 MIN_BATTERY_PCT, MIN_FREE_GB = 15, 5
 
 
@@ -59,13 +60,17 @@ class Stage:
         self.camera_status = None
         self.takes: list[dict] = []
         self._joints: list[float] | None = None
+        self._stop_asked: float | None = None
+        self.still_moving = False
 
     # Lo que se ve
 
     async def refresh(self) -> None:
         if self._robot.link is Link.CONNECTED:
             try:
-                self._joints = await self._robot._stable("jt_cur_pos")
+                before, self._joints = self._joints, await self._robot._stable("jt_cur_pos")
+                moved = before is not None and person_routes.turn(before, self._joints) > 0.05
+                self.still_moving = moved and self._stop_asked is not None and time.monotonic() - self._stop_asked > STOP_LIMIT_S
             except RuntimeError:
                 self._joints = None
         else:
@@ -116,6 +121,7 @@ class Stage:
         if not self._joints:
             raise Problem("Todavía no se conoce la posición del brazo.")
         self._stop.clear()
+        self._stop_asked, self.still_moving = None, False
         self.error = self.message = ""
 
     async def to_start(self, route: str, distance: float, height: float) -> None:
@@ -153,6 +159,11 @@ class Stage:
     async def stop(self) -> None:
         """Ayuda al operador, no protege a nadie: para eso está el paro de emergencia físico (D50)."""
         self._stop.set()
+        self._stop_asked = self._stop_asked or time.monotonic()
+
+    @property
+    def stopping(self) -> bool:
+        return self._stop.is_set()
 
     async def run_arm(self, order: str, route: str, params: dict) -> None:
         """Corre un programa del robot y, si se pide detener, insiste hasta que pare: una sola orden de parar que llegue

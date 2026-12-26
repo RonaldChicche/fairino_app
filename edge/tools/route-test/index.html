@@ -75,11 +75,11 @@ function status(id, bad, good) { $(id).dataset.state = bad ? "fail" : "ok"; $(id
 function draw() {
   const s = state, moving = s.phase !== "idle"
   const counting = s.phase === "countdown" && s.count > 0
-  const [title, detail] = counting ? [s.count, "Prepárate."] : PHASE[s.phase] || PLACE[s.place]
-  $("now").dataset.count = counting ? 1 : 0
+  const [title, detail] = s.runaway ? ["¡No paró!", "Usa ya el paro de emergencia físico."] : s.stopping ? ["Deteniendo", "Espera a que el brazo quede quieto."] : counting ? [s.count, "Prepárate."] : PHASE[s.phase] || PLACE[s.place]
+  $("now").dataset.count = counting && !s.stopping ? 1 : 0
   $("now").firstElementChild.textContent = title
   $("now").lastElementChild.textContent = !moving && s.message ? s.message : detail
-  const problem = s.robot || s.error || (!moving && s.camera)
+  const problem = (s.runaway && "El brazo sigue moviéndose después de pedirle que pare. Usa ya el paro de emergencia físico.") || s.robot || s.error || (!moving && s.camera)
   $("error").hidden = !problem; $("error").textContent = problem || ""
   status("robot", s.robot, ["Robot sin conexión", "Robot listo"])
   status("camera", s.camera, ["Cámara no lista", `Cámara lista, ${s.battery} %`])

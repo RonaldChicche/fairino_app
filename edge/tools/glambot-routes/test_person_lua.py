@@ -26,7 +26,7 @@ WaitMs = function() if %(permit)s then v[5] = v[7] end end
 local function move(kind, count) return function(...)
   assert(select("#", ...) == count)
   local a = {...}
-  print("move", kind, a[7], a[8], a[9], a[10], a[11], a[12], a[13])
+  print("move", kind, a[7], a[8], a[9], a[10], a[11], a[12], a[13], kind == "J" and a[22] or a[18])
 end end
 MoveJ, MoveL = move("J", 29), move("L", 33)
 dofile("%(file)s")
@@ -43,7 +43,7 @@ def run(folder, name, order=None, tcp=p.CAMERA_TCP, permit=True, validating=Fals
     done = subprocess.run(["lua", "-"], input=code, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     lines = [line.split("\t") for line in done.stdout.splitlines()]
-    moves = [(line[1], [float(v) for v in line[2:8]], int(line[8])) for line in lines if line[0] == "move"]
+    moves = [(line[1], [float(v) for v in line[2:8]], int(line[8]), int(line[9])) for line in lines if line[0] == "move"]
     status = next(line for line in lines if line[0] == "status")
     return moves, status[1], status[2]
 
@@ -58,12 +58,14 @@ def check_same_path(folder, name):
             assert (status, done, order) == ("3", "3", "0"), (status, done, order)
             got = start + route
             assert [m[0] for m in got] == ["J"] + ["L"] * (p.POINTS - 1) and all(m[2] == p.CAMERA_TOOL for m in got)
-            for (_, pose, _), want in zip(got, wanted, strict=True):
+            assert start[-1][3] == route[-1][3] == -1, "el programa debe seguir vivo mientras el brazo se mueve, o no se puede detener"
+            for (_, pose, _, _), want in zip(got, wanted, strict=True):
                 assert math.dist(pose[:3], want[:3]) < 0.01, (pose, want)
                 assert all(abs((a - b + 180) % 360 - 180) < 0.01 for a, b in zip(pose[3:], want[3:])), (pose, want)
 
 
 def check_refuses(folder, name):
+    assert run(folder, name, {3: 3})[0][-1][3] == -1
     cases = {
         "-4": [{4: 0}, {1: 150}, {1: 2500}, {2: 900}, {3: 0}, {3: 1.5}, {8: 0}, {8: 95}, {3: 3, 4: 0}],
         "-2": [{"permit": False}],

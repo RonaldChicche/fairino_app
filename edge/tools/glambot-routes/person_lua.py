@@ -11,6 +11,8 @@ Un programa por ruta, con tres modos. Variables de sistema:
 Las variables guardan el valor anterior incluso apagando el robot. Por eso el programa borra el ID y el permiso al
 leerlos: una orden sirve una sola vez, y darle play desde el panel no mueve nada (D16).
 La lente se calcula aquí igual que en person_routes.py; test_person_lua.py comprueba que coincidan.
+El último movimiento de cada modo va con blend -1, que espera a que el brazo llegue. Con 0 el programa termina al
+instante, el brazo sigue solo y ProgramStop ya no lo detiene (pasó en la primera prueba).
 Los programas salen sin comentarios a propósito.
 """
 import sys
@@ -78,7 +80,7 @@ end
 if MODE == 3 then
   local hx, hy, hz, hrx, hry, hrz = GetForwardKin(@home@)
   SetSysVarValue(s_var_6, 2)
-  MoveJ(HOME[1], HOME[2], HOME[3], HOME[4], HOME[5], HOME[6], hx, hy, hz, hrx, hry, hrz, TOOL, 0, @travel@, @acc@, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  MoveJ(HOME[1], HOME[2], HOME[3], HOME[4], HOME[5], HOME[6], hx, hy, hz, hrx, hry, hrz, TOOL, 0, @travel@, @acc@, 100, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0)
   SetSysVarValue(s_var_6, 3)
   return
 end
@@ -150,7 +152,7 @@ if MODE == 1 then
   local a = joints[1]
   local p = poses[1]
   SetSysVarValue(s_var_6, 2)
-  MoveJ(a[1], a[2], a[3], a[4], a[5], a[6], p[1], p[2], p[3], p[4], p[5], p[6], TOOL, 0, @travel@, @acc@, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  MoveJ(a[1], a[2], a[3], a[4], a[5], a[6], p[1], p[2], p[3], p[4], p[5], p[6], TOOL, 0, @travel@, @acc@, 100, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0)
   SetSysVarValue(s_var_6, 3)
   return
 end

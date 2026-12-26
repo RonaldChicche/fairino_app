@@ -244,6 +244,9 @@ class FairinoRobot:
         if name not in await self.list_programs():
             raise RuntimeError(f"{name} no aparece en el controlador tras subirlo")
 
+    async def delete_program(self, name: str) -> None:
+        await self._call(self._sdk.LuaDelete, name)
+
     async def play(self, name: str) -> None:
         async with self._operation():
             await self._call(self._sdk.ProgramLoad, PROGRAM_DIR + name)
@@ -259,7 +262,11 @@ class FairinoRobot:
         await self._call(self._sdk.ProgramResume)
 
     async def stop(self) -> None:
-        await self._call(self._sdk.ProgramStop)
+        # ProgramStop no frena un movimiento que el programa ya dejó en la cola al terminar: hace falta también StopMotion.
+        program = await self._call(self._sdk.ProgramStop, check=False)
+        motion = await self._call(self._sdk.StopMotion, check=False)
+        if program != 0 or motion != 0:
+            raise RuntimeError(f"la parada falló: programa {program}, movimiento {motion}")
 
     async def jog(self, frame: str, axis: int, direction: int, max_distance: float, speed: float) -> None:
         check_jog(frame, axis, direction, max_distance, speed, self._jog_max_distance, self._jog_max_speed)

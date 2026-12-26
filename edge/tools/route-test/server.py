@@ -46,6 +46,11 @@ class App:
             for name, lua in files.values():
                 if name not in present:
                     await self.robot.upload_program(name, lua)
+            current = {name for name, _ in files.values()}
+            stems = {name.rsplit("_", 1)[0] for name in current}
+            for name in present:
+                if name.rsplit("_", 1)[0] in stems and name not in current:
+                    await self.robot.delete_program(name)
             self.robot_error = ""
         except Exception as exc:
             self.robot_error = f"El robot {exc}." if isinstance(exc, RuntimeError) else str(exc) or type(exc).__name__
@@ -56,7 +61,7 @@ class App:
                 await self.stage.refresh()
             except Exception as exc:
                 print("lectura:", type(exc).__name__, exc)
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.3 if self.stage.phase != "idle" else 1)
 
     async def state(self, query: dict) -> dict:
         stage = self.stage
@@ -69,7 +74,7 @@ class App:
         idle = stage.phase == "idle" and connected
         status = stage.camera_status
         return {
-            "phase": stage.phase, "count": stage.count, "place": place, "message": stage.message, "error": stage.error or problem,
+            "phase": stage.phase, "stopping": stage.stopping and stage.phase != "idle", "runaway": stage.still_moving, "count": stage.count, "place": place, "message": stage.message, "error": stage.error or problem,
             "robot": self.robot_error or ("" if connected else "Se perdió la conexión con el robot. Si el brazo se está moviendo, usa el paro de emergencia."),
             "camera": camera, "battery": status and status.battery_pct, "free": status and round(status.free_gb),
             "can": {"start": idle and not camera and not problem and place != "start", "go": idle and not camera and place == "start",
