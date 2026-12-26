@@ -474,7 +474,7 @@ def lua_from_spec(spec, report=None):
     motion = spec["motion"]
     tcp, tool = camera_tcp(spec["camera"]), spec["camera"].get("tool", 0)
     poses, tcp = (route, tcp) if tool else (camera_to_flange(route, tcp), 0.0)
-    lua = render_lua(poses, seed, motion["speed"], motion["acc"], motion["blend_mm"],
+    lua = render_lua(poses, spec["target"], seed, motion["speed"], motion["acc"], motion["blend_mm"],
                      motion.get("camera_timeout_s", 30), tool, tcp)
     return lua, len(route)
 
@@ -484,8 +484,11 @@ def lua_from_spec(spec, report=None):
 #   PC → robot: s_var_1..3 = objetivo x, y, z [mm, base] · s_var_4 = ID de toma
 #               s_var_5 = cámara grabando: el PC escribe aquí el ID de toma cuando la cámara lo confirma
 #   robot → PC: s_var_6 = estado (0 iniciado · 1 esperando cámara · 2 moviendo · 3 terminado
-#               -1 punto inalcanzable · -2 la cámara no confirmó a tiempo · -3 la herramienta activa no es la de la ruta)
+#               -1 punto inalcanzable · -2 la cámara no confirmó a tiempo · -3 la herramienta activa no es la de la ruta
+#               -4 falta el ID de toma o el objetivo no es el que se validó)
 #               s_var_7 = ID aceptado
+# Las variables conservan el valor de la vez anterior, incluso tras apagar el robot. Por eso el Lua borra s_var_5 al
+# empezar y rechaza un objetivo lejano al validado: así no arranca con datos viejos si lo lanzan desde el panel.
 # La cinemática del controlador usa la herramienta activa: con otra, o con la misma mal medida, los ángulos no
 # corresponden a las poses de ROUTE. Se detecta comparando la pose de SEED con la que da el TCP de la ruta.
 # El robot no se mueve hasta que s_var_5 coincide con el ID de toma (regla dura de CLAUDE.md).
@@ -520,10 +523,15 @@ for i = 1, 6 do
     return
   end
 end
+SetSysVarValue(s_var_5, 0)
 local tx = GetSysVarValue(s_var_1)
 local ty = GetSysVarValue(s_var_2)
 local tz = GetSysVarValue(s_var_3)
 local take_id = GetSysVarValue(s_var_4)
+if take_id < 1 or math.abs(tx - ({tx})) > {drift} or math.abs(ty - ({ty})) > {drift} or math.abs(tz - ({tz})) > {drift} then
+  SetSysVarValue(s_var_6, -4)
+  return
+end
 SetSysVarValue(s_var_7, take_id)
 
 local joints = {{}}
@@ -570,7 +578,10 @@ SetSysVarValue(s_var_6, 3)
 """
 
 
-def render_lua(route, seed_joints, speed, acc, blend_mm, camera_timeout_s, tool=0, tcp=0.0):
+TARGET_DRIFT_MM = 100
+
+
+def render_lua(route, target, seed_joints, speed, acc, blend_mm, camera_timeout_s, tool=0, tcp=0.0):
     """`route` son poses de la herramienta `tool` del controlador, que debe tener el TCP `tcp`."""
     position, rotation = flange_to_camera_point(load_kinematics().forward(seed_joints), tcp)
     rows = ",\n".join("  {" + ", ".join(f"{v:.4f}" for v in (*wp.offset, *wp.rpy)) + "}" for wp in route)
@@ -578,6 +589,7 @@ def render_lua(route, seed_joints, speed, acc, blend_mm, camera_timeout_s, tool=
         route_rows=rows,
         seed=", ".join(f"{v:.4f}" for v in seed_joints),
         expected=", ".join(f"{v:.3f}" for v in (*position, *rotation_to_fairino_rpy(rotation))),
+        tx=target[0], ty=target[1], tz=target[2], drift=TARGET_DRIFT_MM,
         tool=tool,
         speed=speed,
         acc=acc,
@@ -637,7 +649,7 @@ def main():
         flange = camera_to_flange(route, args.camera_offset)
         worst = max(aim_errors((*_add(target, wp.offset), *wp.rpy), target, args.camera_offset)[0] for wp in flange)
         print(f"Brida (cámara a {args.camera_offset} mm): error máximo del eje óptico reconstruido {worst:.2e}°")
-        lua = render_lua(flange, args.seed_joints, args.speed, args.acc, args.blend, args.camera_timeout)
+        lua = render_lua(flange, target, args.seed_joints, args.speed, args.acc, args.blend, args.camera_timeout)
         with open(args.lua, "w", encoding="utf-8") as f:
             f.write(lua)
         print(f"Lua escrito en {args.lua} ({len(lua.splitlines())} líneas)")

@@ -9,6 +9,7 @@ que es el único lugar con la geometría: el visor dibuja, Python calcula.
 API:
   GET  /api/routes             · nombres de las rutas guardadas
   GET  /api/routes/<nombre>    · el JSON de una ruta
+  GET  /api/motion/<nombre>    · el movimiento completo del brazo, para play.html
   POST /api/routes/<nombre>    · guarda el JSON de una ruta
   POST /api/validate/<nombre>  · informe de alcance punto a punto (routes.validate_spec)
   POST /api/generate/<nombre>  · valida y escribe routes/<nombre>.lua; 400 con el informe si algo falla
@@ -27,7 +28,11 @@ ROUTES_DIR = SIM_DIR.parent / "routes"
 VALID_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 sys.path.insert(0, str(SIM_DIR.parent))
+import motion  # noqa: E402
 import routes as geometry  # noqa: E402
+
+DESIGN = SIM_DIR.parents[3] / "design"
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -52,6 +57,12 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         return ROUTES_DIR / f"{name}.json"
 
+    def translate_path(self, path):
+        if path.startswith("/design/"):
+            file = (DESIGN / path.removeprefix("/design/").split("?")[0]).resolve()
+            return str(file if file.is_relative_to(DESIGN) else SIM_DIR / "404")
+        return super().translate_path(path)
+
     def do_GET(self):
         if self.path == "/api/routes":
             ROUTES_DIR.mkdir(exist_ok=True)
@@ -62,6 +73,12 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({"error": "no existe esa ruta"}, 404)
             else:
                 self._send_json(json.loads(path.read_text(encoding="utf-8")))
+        elif self.path.startswith("/api/motion/"):
+            path = self._route_path(self.path[len("/api/motion/"):])
+            try:
+                self._send_json(motion.motion(json.loads(path.read_text(encoding="utf-8"))))
+            except (AttributeError, OSError, KeyError, TypeError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, 400)
         else:
             super().do_GET()
 

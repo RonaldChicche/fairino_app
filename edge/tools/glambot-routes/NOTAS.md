@@ -19,6 +19,7 @@ Rutas de glambot como programas Lua del controlador FAIRINO, generadas en el PC 
 | `planner.py` | Elige la semilla de cinemática inversa recorriendo la ruta con puntos intermedios y la IK del propio controlador, maximizando el margen a los límites |
 | `run_route.py` | Ejecuta un `.lua` de ruta en el controlador emulando el lado del PC (objetivo, ID de toma, confirmación de cámara) y registra estados y poses |
 | `person_routes.py` | Arma `persona-grua`, `persona-arco` y `persona-acercamiento` a partir de la altura de la base y la distancia de la persona. Solo las escribe si todo el recorrido es alcanzable. Son rutas de prueba: el catálogo sigue abierto (C4) |
+| `motion.py`, `sim/play.html` | Muestra el acercamiento y la ruta completa en 3D, con cada articulación frente a sus límites. Se abre con `python3 sim/server.py --port 8766` en `http://localhost:8766/play.html`. No dibuja obstáculos ni la velocidad real |
 | `crane_fr5.lua` | Programa generado y **ejecutado con éxito** en SimMachine (FR5) |
 
 ## Cómo reproducir
@@ -37,7 +38,7 @@ El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con u
 ## Protocolo del `.lua` (variables de sistema)
 
 - **PC → robot:** `s_var_1..3` = objetivo x, y, z (mm, base) · `s_var_4` = ID de toma · `s_var_5` = cámara grabando (el PC escribe el ID de toma).
-- **Robot → PC:** `s_var_6` = estado (0 iniciado, 1 esperando cámara, 2 moviendo, 3 terminado, −1 punto inalcanzable, −2 la cámara no confirmó a tiempo, −3 la herramienta activa no es la de la ruta) · `s_var_7` = ID aceptado.
+- **Robot → PC:** `s_var_6` = estado (0 iniciado, 1 esperando cámara, 2 moviendo, 3 terminado, −1 punto inalcanzable, −2 la cámara no confirmó a tiempo, −3 la herramienta activa no es la de la ruta, −4 falta el ID de toma o el objetivo está a más de 100 mm del validado) · `s_var_7` = ID aceptado.
 - **Orden del programa:** comprueba que todos los puntos tienen solución antes de mover nada → espera la confirmación de la cámara → `MoveJ` al primer punto → `MoveL` por el resto.
 
 ## Hallazgos verificados en SimMachine
@@ -128,7 +129,7 @@ El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con u
 - **Acercamiento al primer punto:** hoy el Lua no mueve nada, tampoco el `MoveJ` de acercamiento, hasta que la cámara confirma (regla dura 2). Eso alarga la toma. Decidir si el acercamiento previo se permite.
 - **FR10 en SimMachine:** pedir a FAIRINO la contraseña de modo mantenimiento (tipo 3, V01, `001(V6.0)`).
 - **Offset real de la cámara** (B3): medido el 2026-12-26 con `tools/tcp-calibration/`, 6 toques a una punta fija. Lente en X −17,9, Y 18,7, Z 94,7 mm desde la brida, con un error estimado de 1,2 mm y 4 mm de separación descontados. Guardado en el controlador como herramienta 2, `camara`. **El ángulo falta:** se guardó en 0 (cámara recta); un punto a 6 cm dio 10° hacia −X, con unos 5° de incertidumbre. El generador ya usa el TCP completo (`camera.tcp`); el giro de −90° sobre Z (el soporte, abajo de la imagen, mira hacia +X de la brida) se confirmó con una foto, y los 8° sobre X salen de una foto de perfil (unos 7°) y del punto a 6 cm. Falta afinarlos con una imagen de la propia cámara.
-- **Montaje actual** (2026-12-26): base a 774 mm del piso y la persona hacia −X. Con el brazo quieto, la FK de `kinematics.py` coincide con la brida que reporta el FR10 a 0,01 mm. `person_routes.py` elige la postura que menos gira desde el reposo, para no enredar el cable de la cámara. Carga 0 del controlador: 0,3 kg, estimados (cámara 153 g, soporte impreso, tornillos y cable).
+- **Montaje actual** (2026-12-26): base a 774 mm del piso y la persona hacia −X. Con el brazo quieto, la FK de `kinematics.py` coincide con la brida que reporta el FR10 a 0,01 mm. `person_routes.py` elige la postura que menos gira desde el reposo, para no enredar el cable de la cámara. La herramienta 2 del controlador ya tiene los seis valores. Se cambia desde el panel: `SetToolList` devolvió 0 y no cambió nada, y aplicar una herramienta en el panel repone el peso que el panel tiene guardado, así que la carga también se pone ahí. Carga 0: 0,3 kg, estimados (cámara 153 g, soporte impreso, tornillos y cable).
 - **Subir el número de puntos** (12–24) y medir el efecto del blending en el robot real.
 
 ## SDK Python: fallos a verificar en el robot real

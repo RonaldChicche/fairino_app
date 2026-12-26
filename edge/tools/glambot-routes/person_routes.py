@@ -74,6 +74,15 @@ def build_spec(name, shape, args):
     }
 
 
+def camera_path(spec, samples):
+    """Poses de la cámara a lo largo de la ruta, con `samples` pasos por tramo."""
+    camera = [(*_add(spec["target"], wp.offset), *wp.rpy) for wp in route_from_spec(spec)]
+    path = [camera[0]]
+    for a, b in zip(camera, camera[1:]):
+        path.extend(interpolate_pose(a, b, k / samples) for k in range(1, samples + 1))
+    return path
+
+
 def follow(poses, seed):
     """(margen articular, altura mínima, posturas) siguiendo la ruta desde una postura, o el motivo del rechazo."""
     margin, height, ref, track = math.inf, math.inf, seed, []
@@ -99,10 +108,7 @@ def plan(spec):
     """Pone en el spec la mejor postura de partida y devuelve el resumen de la ruta. Falla si ninguna sirve."""
     target = tuple(spec["target"])
     tcp = camera_tcp(spec["camera"])
-    camera = [(*_add(target, wp.offset), *wp.rpy) for wp in route_from_spec(spec)]
-    path = [camera[0]]
-    for a, b in zip(camera, camera[1:]):
-        path.extend(interpolate_pose(a, b, k / SAMPLES) for k in range(1, SAMPLES + 1))
+    path = camera_path(spec, SAMPLES)
     poses = [(*wp.offset, *wp.rpy) for wp in camera_to_flange([RelativeWaypoint(p[:3], p[3:]) for p in path], tcp)]
 
     outcomes = [(seed, follow(poses, seed)) for seed in kin.inverse(poses[0])]
