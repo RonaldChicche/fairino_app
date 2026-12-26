@@ -20,8 +20,9 @@ def test_happy_path_moves_after_recording_and_renders():
     assert camera.calls == ["start", "stop"] and robot.calls == ["t1"]
 
 
-def test_camera_without_confirmation_never_moves_robot():
-    robot, camera = FakeRobot(), FakeCamera(confirms=False)
+@pytest.mark.parametrize("fault", [{"confirms": False}, {"accepts_settings": False}])
+def test_camera_not_ready_or_not_confirming_never_moves_robot(fault):
+    robot, camera = FakeRobot(), FakeCamera(**fault)
     s = asyncio.run(manager(robot, camera).run("t1", "crane", {}))
     assert s.state == State.FAILED and robot.calls == []
 

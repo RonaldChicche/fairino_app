@@ -63,6 +63,7 @@ class SessionManager:
     async def _execute(self, s: Session) -> None:
         try:
             self._go(s, State.CAMERA_STARTING)
+            await self._camera.prepare()
             await self._camera.start_recording()
             if not await self._wait_recording():
                 return await self._fail(s, "la cámara no confirmó que graba")

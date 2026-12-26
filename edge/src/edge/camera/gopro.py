@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -10,6 +11,16 @@ from open_gopro.models import constants
 ENCODING = constants.StatusId.ENCODING
 BUSY = constants.StatusId.BUSY
 TOGGLE = constants.Toggle
+VIDEO_GROUP = 1000
+
+# Ajuste de la HERO10 -> (opción, nombre). D19 y D7. Los números salen de tools/camera-probe/resultados/catalogo_hero10.json.
+CAPTURE = {
+    2: (1, "resolución 4K"),
+    3: (1, "120 fps"),
+    121: (0, "lente Wide"),
+    135: (0, "HyperSmooth apagado"),
+    124: (1, "bitrate alto"),
+}
 
 
 class CameraError(Exception):
@@ -26,9 +37,36 @@ class GoProCamera:
 
     async def open(self) -> None:
         await self._gopro.open()
+        await self.prepare()
 
     async def close(self) -> None:
         await self._gopro.close()
+
+    async def prepare(self) -> None:
+        """Deja la cámara en modo video con los ajustes de captura. Si no lo logra falla, y la toma no arranca."""
+        await asyncio.to_thread(self._prepare)
+
+    def _wrong_settings(self) -> list[str]:
+        state = self._get_json("/gopro/camera/state")
+        wrong = [] if state["status"].get("96") == VIDEO_GROUP else ["modo video"]
+        return wrong + [name for key, (option, name) in CAPTURE.items() if state["settings"].get(str(key)) != option]
+
+    def _prepare(self) -> None:
+        # Dos vueltas: la cámara rechaza un ajuste mientras otro todavía es incompatible, como 120 fps en 5.3K.
+        for _ in range(2):
+            if not self._wrong_settings():
+                return
+            self._try_get(f"/gopro/camera/presets/set_group?id={VIDEO_GROUP}")
+            for key, (option, _name) in CAPTURE.items():
+                self._try_get(f"/gopro/camera/setting?setting={key}&option={option}")
+        if wrong := self._wrong_settings():
+            raise CameraError("la cámara no aceptó: " + ", ".join(wrong))
+
+    def _try_get(self, path: str) -> None:
+        try:
+            self._get_json(path)
+        except urllib.error.HTTPError:
+            pass
 
     async def start_recording(self) -> None:
         resp = await self._gopro.http_command.set_shutter(shutter=TOGGLE.ENABLE)

@@ -2,8 +2,12 @@ from pathlib import Path
 
 
 class FakeCamera:
-    def __init__(self, confirms: bool = True):
-        self.confirms, self.recording, self.calls = confirms, False, []
+    def __init__(self, confirms: bool = True, accepts_settings: bool = True):
+        self.confirms, self.accepts_settings, self.recording, self.calls = confirms, accepts_settings, False, []
+
+    async def prepare(self) -> None:
+        if not self.accepts_settings:
+            raise RuntimeError("la cámara no quedó en 4K a 120 fps")
 
     async def start_recording(self) -> None:
         self.calls.append("start")
