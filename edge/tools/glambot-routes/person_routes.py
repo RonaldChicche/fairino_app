@@ -20,9 +20,11 @@ from routes import _add, _norm, aim_errors, camera_tcp, camera_to_flange, interp
 
 ROUTES_DIR = Path(__file__).resolve().parent / "routes"
 
-# Posición medida con tcp-calibration (B3). El giro de -90° es provisional: supone que la parte de abajo de la
-# imagen mira hacia +X de la brida, y falta confirmarlo con una foto.
-CAMERA_TCP = [-17.9, 18.7, 94.7, 0.0, 0.0, -90.0]
+# Posición medida con tcp-calibration (B3). Giro de -90°: el soporte, abajo de la imagen, mira hacia +X de la brida.
+# Los 8° son de una foto de perfil (unos 7°) y del punto 7 de la calibración (10° ± 5°): la cámara mira algo más arriba que la brida.
+CAMERA_TCP = [-17.9, 18.7, 94.7, 8.0, 0.0, -90.0]
+# Postura de reposo, desde la que se acerca al primer punto. Es la del brazo tras calibrar.
+REST_JOINTS = [0.35, -83.6, 136.35, -191.41, -87.13, 92.29]
 # Ancho visible tras recortar 9:16 del centro de un cuadro 16:9 en Wide. Aproximado, sin medir.
 FOV_H_DEG = 42
 HEAD_FRAC = 0.935
@@ -38,7 +40,7 @@ SAMPLES = 8
 # Posición de la cámara en cada punto: (hacia la persona desde el eje de la base, hacia un lado, sobre la mira), mm.
 # No dependen de --distance: así la ruta queda siempre al alcance y al alejar a la persona solo cambia el encuadre.
 SHAPES = {
-    "persona-grua": [(750, 0, -200), (750, 0, 0), (750, 0, 250), (750, 0, 500)],
+    "persona-grua": [(900, 0, -100), (900, 0, 100), (900, 0, 300), (900, 0, 500)],
     "persona-arco": [(870, -500, 0), (790, -260, 60), (760, 0, 120), (790, 260, 180), (870, 500, 240)],
     "persona-acercamiento": [(550, 0, 250), (720, 0, 170), (880, 0, 90), (1000, 0, 30)],
 }
@@ -105,11 +107,13 @@ def plan(spec):
     if not valid:
         reasons = sorted({o for _, o in outcomes}) or [kin.check(poses[0])["detail"]]
         raise ValueError("; ".join(reasons))
-    seed, (margin, height, _) = max(valid, key=lambda item: item[1][0])
+    # La que menos gira desde el reposo: un giro grande de muñeca enreda el cable de la cámara.
+    turn = lambda joints: max(abs(a - b) for a, b in zip(joints, REST_JOINTS))
+    seed, (margin, height, _) = min(valid, key=lambda item: turn(item[0]))
     spec["seed_joints"] = [round(v, 4) for v in seed]
     offsets = [w["offset"] for w in spec["waypoints"]]
     return {
-        "margin": margin, "height": height,
+        "margin": margin, "height": height, "turn": turn(seed),
         "aim": max(aim_errors(p, target, tcp)[0] for p in poses),
         "tilt": max(abs(aim_errors(p, target, tcp)[1]) for p in poses),
         "length": sum(math.dist(a, b) for a, b in zip(offsets, offsets[1:])),
@@ -139,7 +143,7 @@ def main():
             continue
         (ROUTES_DIR / f"{name}.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"{name}: {info['length']:.0f} mm de recorrido · cámara a {info['near']:.0f}-{info['far']:.0f} mm de la persona · "
-              f"margen articular {info['margin']:.0f}° · altura mínima sobre la base {info['height']:.0f} mm · "
+              f"margen articular {info['margin']:.0f}° · giro hasta el inicio {info['turn']:.0f}° · altura mínima sobre la base {info['height']:.0f} mm · "
               f"puntería {info['aim']:.2f}° · horizonte {info['tilt']:.2f}°")
     return 1 if failed else 0
 
