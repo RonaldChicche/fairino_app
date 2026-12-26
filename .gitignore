@@ -79,3 +79,9 @@ cohn_db.json
 
 # Copia del sistema de diseño dentro del lienzo: la regenera build_screens.py
 docs/artifacts/arquitectura-glambot/project/ds/
+
+# Terraform: el estado vive en S3 (D59)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
