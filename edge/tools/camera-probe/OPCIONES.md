@@ -53,7 +53,7 @@ Para un video vertical 9:16 a 1080 px de ancho, el recorte necesita al menos 108
 | HyperSmooth | Apagado, Estándar, Alta, Boost | Parcial | Apagado en todas las pruebas, que es lo que va en el robot |
 | Modo de rendimiento (id 173) | Máximo, Batería, Trípode/Estacionario | Parcial | Máximo, el de siempre |
 | Antiparpadeo (id 134) | 60 Hz, 50 Hz | Parcial | 60 Hz, por defecto |
-| Apagado automático (id 59) | 5, 15, 30 min, Nunca | Falta probar | Venía en 5 min. `edge/camera/` lo pone en "Nunca" antes de cada toma |
+| Apagado automático (id 59) | 5, 15, 30 min, Nunca | Probado | Venía en 5 min. `edge/camera/` lo pone en "Nunca" antes de cada toma |
 
 ## ffmpeg: reducción de ruido
 
