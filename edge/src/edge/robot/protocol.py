@@ -36,6 +36,7 @@ class Primitive:
     # El programa espera con el estado `waiting_status` a que se escriba el ID en `permit_variable`. Quien llama a
     # run_primitive ya comprobó que la cámara graba (regla 2), así que se le da apenas lo pide.
     permit_variable: int | None = None
+    waits_permit: Callable[[dict], bool] | None = None
     waiting_status: float = 1
     probes: Callable[[dict], list[Pose]] | None = None
     end_offset: Callable[[dict], Pose] | None = None

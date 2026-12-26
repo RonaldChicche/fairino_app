@@ -21,6 +21,9 @@ from edge.session.machine import SessionManager
 from edge.session.states import State
 
 DATA = HERE.parents[1] / "data" / "route-test"
+STOP_TEST = "prueba-detener"
+STOP_TEST_WAIT_S = 2.5
+STOP_TEST_LIMIT_S = 0.8
 MODES = {"start": 1, "record": 2, "home": 3}
 COUNTDOWN_S = 5
 CAMERA_LEAD_S = 3
@@ -36,8 +39,8 @@ class Problem(Exception):
 def programs() -> dict[str, tuple[str, str]]:
     """Ruta -> (archivo, Lua). El nombre lleva la huella del contenido: un cambio se sube como programa nuevo."""
     found = {}
-    for route in person_routes.ROUTES:
-        lua = person_lua.program(route)
+    sources = {route: person_lua.program(route) for route in person_routes.ROUTES}
+    for route, lua in {**sources, STOP_TEST: person_lua.stop_test_program()}.items():
         stem = person_lua.program_file(route).removesuffix(".lua")
         found[route] = (f"{stem}_{hashlib.sha256(lua.encode()).hexdigest()[:8]}.lua", lua)
     return found
@@ -46,8 +49,11 @@ def programs() -> dict[str, tuple[str, str]]:
 def primitives(files: dict[str, tuple[str, str]]) -> dict[str, Primitive]:
     params = {"distance": Param(1, *person_routes.DISTANCE_MM), "height": Param(2, *person_routes.HEIGHT_MM),
               "mode": Param(3, 1, 3), "speed": Param(8, 1, person_lua.SPEED_MAX)}
-    return {route: Primitive(file, params, take_id_variable=4, status_variable=6, echo_variable=7, done_status=3,
-                             max_seconds=240, permit_variable=5) for route, (file, _) in files.items()}
+    common = {"take_id_variable": 4, "status_variable": 6, "echo_variable": 7, "done_status": 3}
+    found = {route: Primitive(files[route][0], params, **common, max_seconds=240, permit_variable=5,
+                              waits_permit=lambda p: p["mode"] == MODES["record"]) for route in person_routes.ROUTES}
+    turn = {"turn": Param(3, -person_lua.STOP_TEST_DEG, person_lua.STOP_TEST_DEG)}
+    return {**found, STOP_TEST: Primitive(files[STOP_TEST][0], turn, **common, max_seconds=60, joints_variables=(9, 10, 11, 12, 13, 14))}
 
 
 class Stage:
@@ -62,6 +68,7 @@ class Stage:
         self._joints: list[float] | None = None
         self._stop_asked: float | None = None
         self.still_moving = False
+        self.stop_works = False
 
     # Lo que se ve
 
@@ -113,16 +120,53 @@ class Stage:
 
     # Lo que se hace
 
-    def _begin(self) -> None:
+    def _begin(self, needs_stop: bool = True) -> None:
         if self._busy.locked():
             raise Problem("Espera a que termine lo que está haciendo el brazo.")
         if self._robot.link is not Link.CONNECTED:
             raise Problem("El robot no está conectado.")
         if not self._joints:
             raise Problem("Todavía no se conoce la posición del brazo.")
+        if needs_stop and not self.stop_works:
+            raise Problem("Primero prueba Detener.")
         self._stop.clear()
         self._stop_asked, self.still_moving = None, False
         self.error = self.message = ""
+
+    async def test_stop(self) -> None:
+        """Gira un poco la muñeca y la detiene sola: hasta que esto funcione, no se permite ningún otro movimiento."""
+        self._begin(needs_stop=False)
+        self.stop_works = False
+        async with self._busy:
+            start = self._joints
+            turn = -person_lua.STOP_TEST_DEG if start[5] > 0 else person_lua.STOP_TEST_DEG
+            track: list[tuple[float, float]] = []
+            try:
+                await self._robot.set_mode(True)
+                self.phase = "testing"
+                run = asyncio.create_task(self.run_arm(str(uuid.uuid4()), STOP_TEST, {"turn": turn}))
+                moving_since = asked = None
+                while not run.done():
+                    now, joints = time.monotonic(), await self._robot._stable("jt_cur_pos")
+                    track.append((now, joints[5]))
+                    if moving_since is None and person_routes.turn(joints, start) > 0.3:
+                        moving_since = now
+                    if asked is None and moving_since and now - moving_since > STOP_TEST_WAIT_S:
+                        await self.stop()
+                        asked = time.monotonic()
+                await asyncio.gather(run, return_exceptions=True)
+            finally:
+                await self._rest_mode()
+            if asked is None:
+                raise Problem("La prueba no sirvió: la muñeca no llegó a moverse o la detuviste antes.")
+            final = track[-1][1]
+            settled = next(t for t, angle in track if all(abs(a - final) < 0.03 for u, a in track if u >= t)) - asked
+            left = abs(turn) - abs(final - start[5])
+            print(f"prueba de Detener: quieto {settled:.2f} s después, a {left:.1f}° de terminar", flush=True)
+            if settled > STOP_TEST_LIMIT_S or left < 1:
+                raise Problem("Detener no frenó el brazo. No lo muevas desde aquí.")
+            self.stop_works = True
+            self.message = f"Detener funciona: el brazo quedó quieto en {max(settled, 0.05):.1f} segundos."
 
     async def to_start(self, route: str, distance: float, height: float) -> None:
         self._begin()

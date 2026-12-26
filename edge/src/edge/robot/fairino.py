@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import time
+import xmlrpc.client
 from pathlib import Path
 
 from edge.robot.monitor import ALERT, ConnectionMonitor, Link
@@ -23,12 +24,21 @@ MOVE_MAX_SECONDS = 60.0
 SAMPLES = 3
 STATE_NAMES = {1: "idle", 2: "running", 3: "paused"}
 JOG_ACCELERATION = 50.0
+RPC_PORT = 20003
+STOP_TIMEOUT = 1.0
 
 
 def load_sdk():
     sys.path.insert(0, str(VENDOR))
     import Robot
     return Robot.RPC
+
+
+class _StopTransport(xmlrpc.client.Transport):
+    def make_connection(self, host):
+        connection = super().make_connection(host)
+        connection.timeout = STOP_TIMEOUT
+        return connection
 
 
 class FairinoRobot:
@@ -170,7 +180,7 @@ class FairinoRobot:
         if max(abs(a - b) for a, b in zip(joints, now)) > 0.05:
             raise RunFailed(["el brazo se movió desde que se leyó su posición"], {})
         await self._call(self._sdk.ProgramRun)
-        if spec.permit_variable:
+        if spec.waits_permit and spec.waits_permit(params):
             await self._give_permit(spec, request_id)
 
         seen_moving, stopped, alive = await self._watch(spec.max_seconds)
@@ -189,7 +199,7 @@ class FairinoRobot:
             raise RunFailed(problems, {"start": start, "end": end, "observation": observation})
 
     async def _give_permit(self, spec: Primitive, request_id: float) -> None:
-        """Mientras el programa no lo pida no se escribe nada. Si ya se está moviendo o falló, no hacía falta."""
+        """Da el permiso cuando el programa lo pide. Solo se consulta a programas que esperan quietos: ver stop()."""
         deadline = time.monotonic() + START_TIMEOUT
         while time.monotonic() < deadline:
             status, echo = await self._variable(spec.status_variable), await self._variable(spec.echo_variable)
@@ -217,10 +227,10 @@ class FairinoRobot:
             if started and idle_since and now - idle_since >= self._settle and now - start >= MIN_RUN:
                 return seen_moving, True, True
             if not started and now - start > START_TIMEOUT:
-                await self._call(self._sdk.ProgramStop, check=False)
+                await self._try(self.stop(), None)
                 return seen_moving, True, True
             if now - start > max_seconds:
-                await self._call(self._sdk.ProgramStop, check=False)
+                await self._try(self.stop(), None)
                 return seen_moving, False, True
             await asyncio.sleep(self._poll)
 
@@ -262,11 +272,16 @@ class FairinoRobot:
         await self._call(self._sdk.ProgramResume)
 
     async def stop(self) -> None:
-        # ProgramStop no frena un movimiento que el programa ya dejó en la cola al terminar: hace falta también StopMotion.
-        program = await self._call(self._sdk.ProgramStop, check=False)
-        motion = await self._call(self._sdk.StopMotion, check=False)
-        if program != 0 or motion != 0:
-            raise RuntimeError(f"la parada falló: programa {program}, movimiento {motion}")
+        """Va por una conexión propia, sin el cerrojo: mientras el brazo se mueve el controlador deja sin responder
+        algunas consultas, como GetSysVarValue, y una parada en la fila detrás de ellas no sale hasta que el brazo llega.
+        ProgramStop corta el programa y StopMotion lo que haya quedado en marcha."""
+        await asyncio.to_thread(self._send_stop)
+
+    def _send_stop(self) -> None:
+        with xmlrpc.client.ServerProxy(f"http://{self._ip}:{RPC_PORT}", transport=_StopTransport()) as controller:
+            codes = controller.ProgramStop(), controller.StopMotion()
+        if any(codes):
+            raise RuntimeError(f"la parada falló con los códigos {codes}")
 
     async def jog(self, frame: str, axis: int, direction: int, max_distance: float, speed: float) -> None:
         check_jog(frame, axis, direction, max_distance, speed, self._jog_max_distance, self._jog_max_speed)

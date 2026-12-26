@@ -11,8 +11,8 @@ Un programa por ruta, con tres modos. Variables de sistema:
 Las variables guardan el valor anterior incluso apagando el robot. Por eso el programa borra el ID y el permiso al
 leerlos: una orden sirve una sola vez, y darle play desde el panel no mueve nada (D16).
 La lente se calcula aquí igual que en person_routes.py; test_person_lua.py comprueba que coincidan.
-El último movimiento de cada modo va con blend -1, que espera a que el brazo llegue. Con 0 el programa termina al
-instante, el brazo sigue solo y ProgramStop ya no lo detiene (pasó en la primera prueba).
+El último movimiento de cada modo va con blend -1, que espera a que el brazo llegue. Así el
+programa sigue vivo mientras el brazo se mueve y la parada tiene qué cortar.
 Los programas salen sin comentarios a propósito.
 """
 import sys
@@ -183,6 +183,43 @@ for n = 2, @points@ do
 end
 SetSysVarValue(s_var_6, 3)
 """
+
+
+STOP_TEST_DEG = 20
+STOP_TEST_SPEED = 5
+STOP_TEST = """local x, y, z, rx, ry, rz = GetForwardKin(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+if rz == nil then
+  return
+end
+
+SetSysVarValue(s_var_6, 0)
+local TURN = GetSysVarValue(s_var_3)
+local ORDER = GetSysVarValue(s_var_4)
+SetSysVarValue(s_var_4, 0)
+SetSysVarValue(s_var_7, ORDER)
+if ORDER < 1 or math.abs(TURN) ~= @turn@ then
+  SetSysVarValue(s_var_6, -4)
+  return
+end
+local a = GetSysVarValue(s_var_9)
+local b = GetSysVarValue(s_var_10)
+local c = GetSysVarValue(s_var_11)
+local d = GetSysVarValue(s_var_12)
+local e = GetSysVarValue(s_var_13)
+local f = GetSysVarValue(s_var_14) + TURN
+x, y, z, rx, ry, rz = GetForwardKin(a, b, c, d, e, f)
+SetSysVarValue(s_var_6, 2)
+MoveJ(a, b, c, d, e, f, x, y, z, rx, ry, rz, @tool@, 0, @speed@, @acc@, 100, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0)
+SetSysVarValue(s_var_6, 3)
+"""
+
+
+def stop_test_program():
+    """Gira solo la muñeca (J6), despacio, para probar Detener. Las variables 9 a 14 son la postura actual."""
+    lua = STOP_TEST
+    for key, value in {"turn": STOP_TEST_DEG, "tool": p.CAMERA_TOOL, "speed": STOP_TEST_SPEED, "acc": ACC}.items():
+        lua = lua.replace(f"@{key}@", str(value))
+    return lua
 
 
 def program(name):

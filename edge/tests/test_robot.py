@@ -1,5 +1,10 @@
+import asyncio
+import threading
+from xmlrpc.server import SimpleXMLRPCRequestHandler, SimpleXMLRPCServer
+
 import pytest
 
+from edge.robot import fairino
 from edge.robot.monitor import ConnectionMonitor, Link
 from edge.robot.protocol import InvalidParams, Param, Primitive, check_jog, check_params
 from edge.robot.verdict import Observation, failures
@@ -46,3 +51,20 @@ def test_jog_beyond_the_adapters_caps_is_rejected(args):
     with pytest.raises(InvalidParams):
         check_jog(*args, limit_distance=30, limit_speed=10)
     check_jog("joint", 6, -1, 10, 5, limit_distance=30, limit_speed=10)
+
+
+def test_stop_reaches_the_controller_while_another_call_holds_the_connection(monkeypatch):
+    class Quiet(SimpleXMLRPCRequestHandler):
+        rpc_paths = ("/", "/RPC2")
+
+    received = []
+    with SimpleXMLRPCServer(("127.0.0.1", 0), Quiet, logRequests=False) as controller:
+        for name in ("ProgramStop", "StopMotion"):
+            controller.register_function(lambda name=name: received.append(name) or 0, name)
+        threading.Thread(target=controller.serve_forever, daemon=True).start()
+        monkeypatch.setattr(fairino, "RPC_PORT", controller.server_address[1])
+        robot = fairino.FairinoRobot({}, ip="127.0.0.1")
+        with robot._thread_lock:
+            asyncio.run(asyncio.wait_for(robot.stop(), 2))
+        controller.shutdown()
+    assert received == ["ProgramStop", "StopMotion"]

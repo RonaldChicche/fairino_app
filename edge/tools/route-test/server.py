@@ -71,13 +71,14 @@ class App:
             place, problem = "unknown", str(exc)
         connected = self.robot.link is Link.CONNECTED and not self.robot_error
         camera = stage.camera_problem()
-        idle = stage.phase == "idle" and connected
+        idle = stage.phase == "idle" and connected and stage.stop_works
         status = stage.camera_status
         return {
             "phase": stage.phase, "stopping": stage.stopping and stage.phase != "idle", "runaway": stage.still_moving, "count": stage.count, "place": place, "message": stage.message, "error": stage.error or problem,
             "robot": self.robot_error or ("" if connected else "Se perdió la conexión con el robot. Si el brazo se está moviendo, usa el paro de emergencia."),
             "camera": camera, "battery": status and status.battery_pct, "free": status and round(status.free_gb),
-            "can": {"start": idle and not camera and not problem and place != "start", "go": idle and not camera and place == "start",
+            "stop_works": stage.stop_works,
+            "can": {"test": stage.phase == "idle" and connected, "start": idle and not camera and not problem and place != "start", "go": idle and not camera and place == "start",
                     "home": idle and place != "home", "stop": stage.phase not in ("idle", "saving")},
             "takes": [{k: t.get(k) for k in ("id", "route", "distance", "height", "speed", "seconds", "mm", "delay", "raw_mb", "slow")} for t in stage.takes],
         }
@@ -89,7 +90,7 @@ class App:
         if self.task and not self.task.done():
             raise Problem("Espera a que termine lo que está haciendo el brazo.")
         where = (str(body.get("route")), float(body.get("distance", 0)), float(body.get("height", 0)))
-        work = {"start": lambda: self.stage.to_start(*where), "home": self.stage.to_home,
+        work = {"test": self.stage.test_stop, "start": lambda: self.stage.to_start(*where), "home": self.stage.to_home,
                 "go": lambda: self.stage.go(*where, float(body.get("speed", 0)))}[action]
         self.task = asyncio.ensure_future(self._guard(work()))
 
@@ -160,7 +161,7 @@ def make_handler(app: App, loop: asyncio.AbstractEventLoop):
             # Solo esta página: otro sitio abierto en el navegador no debe poder mover el brazo.
             own = self.headers.get("Host") in hosts and self.headers.get("Origin", "").removeprefix("http://") in hosts
             action = self.path.removeprefix("/api/")
-            if not own or self.headers.get("Content-Type") != "application/json" or action not in ("start", "go", "home", "stop"):
+            if not own or self.headers.get("Content-Type") != "application/json" or action not in ("test", "start", "go", "home", "stop"):
                 return self._send(b"", "text/plain", 403)
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
 

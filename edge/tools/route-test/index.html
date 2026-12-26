@@ -37,6 +37,7 @@
         <div class="dz-notice" data-state="fail" id="error" role="alert" hidden></div>
         <div class="acts">
           <button type="button" class="dz-btn" id="stop" hidden>Detener</button>
+          <button type="button" class="dz-btn" id="test">Probar Detener</button>
           <button type="button" class="dz-btn" id="start">1 · Posición inicial</button>
           <button type="button" class="dz-btn" id="go">2 · Go</button>
           <button type="button" class="dz-btn dz-btn--ghost" id="home">Volver al reposo</button>
@@ -66,7 +67,7 @@
 const $ = id => document.getElementById(id)
 const PLACE = { home: ["En reposo", "La cámara está al alcance de la mano. Revisa el cable y la pantalla."], start: ["En posición inicial", "Ya puede entrar la persona. Go empieza la cuenta de 5 segundos."],
   end: ["Ruta terminada", "Puedes volver al reposo o ir otra vez a la posición inicial."], other: ["Brazo en otra posición", "Llévalo al reposo o a la posición inicial."], unknown: ["Sin datos del brazo", ""] }
-const PHASE = { checking: ["Revisando la cámara", ""], to_start: ["Yendo a la posición inicial", "Nadie al alcance del brazo."], to_home: ["Volviendo al reposo", "Nadie al alcance del brazo."],
+const PHASE = { testing: ["Probando Detener", "La muñeca gira un poco y se detiene sola. Nadie al alcance del brazo."], checking: ["Revisando la cámara", ""], to_start: ["Yendo a la posición inicial", "Nadie al alcance del brazo."], to_home: ["Volviendo al reposo", "Nadie al alcance del brazo."],
   recording: ["¡Acción!", "Grabando y moviendo el brazo."], saving: ["Preparando el video", "El brazo ya no se mueve. Puede tardar unos minutos."] }
 let route = null, shown = null, state = null
 const values = () => ({ route, distance: Math.round($("distance").value * 1000), height: Math.round($("height").value * 1000) })
@@ -75,7 +76,8 @@ function status(id, bad, good) { $(id).dataset.state = bad ? "fail" : "ok"; $(id
 function draw() {
   const s = state, moving = s.phase !== "idle"
   const counting = s.phase === "countdown" && s.count > 0
-  const [title, detail] = s.runaway ? ["¡No paró!", "Usa ya el paro de emergencia físico."] : s.stopping ? ["Deteniendo", "Espera a que el brazo quede quieto."] : counting ? [s.count, "Prepárate."] : PHASE[s.phase] || PLACE[s.place]
+  const untested = !s.stop_works && !moving && !s.robot
+  const [title, detail] = s.runaway ? ["¡No paró!", "Usa ya el paro de emergencia físico."] : s.stopping ? ["Deteniendo", "Espera a que el brazo quede quieto."] : counting ? [s.count, "Prepárate."] : untested ? ["Prueba Detener primero", "La cámara gira hasta 20° sobre sí misma y se detiene sola. Los demás botones se habilitan si funciona."] : PHASE[s.phase] || PLACE[s.place]
   $("now").dataset.count = counting && !s.stopping ? 1 : 0
   $("now").firstElementChild.textContent = title
   $("now").lastElementChild.textContent = !moving && s.message ? s.message : detail
@@ -84,6 +86,7 @@ function draw() {
   status("robot", s.robot, ["Robot sin conexión", "Robot listo"])
   status("camera", s.camera, ["Cámara no lista", `Cámara lista, ${s.battery} %`])
   $("stop").hidden = !s.can.stop
+  $("test").hidden = s.can.stop || s.stop_works; $("test").disabled = !s.can.test
   for (const id of ["start", "go", "home"]) { $(id).hidden = s.can.stop; $(id).disabled = !s.can[id] }
   document.querySelectorAll("#routes button, input").forEach(e => { e.disabled = moving })
   const t = s.takes[0]
@@ -103,11 +106,11 @@ async function poll() {
   setTimeout(poll, state?.phase === "idle" ? 700 : 200)
 }
 async function send(action) {
-  if (action !== "stop") for (const id of ["start", "go", "home"]) $(id).disabled = true
+  if (action !== "stop") for (const id of ["test", "start", "go", "home"]) $(id).disabled = true
   const res = await fetch(`/api/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values(), speed: +$("speed").value }) })
   if (!res.ok) { const b = await res.json().catch(() => ({})); $("error").hidden = false; $("error").textContent = b.error || "No se pudo." }
 }
-for (const id of ["start", "go", "home", "stop"]) $(id).onclick = () => (id === "stop" || ["distance", "height", "speed"].every(i => $(i).reportValidity())) && send(id)
+for (const id of ["test", "start", "go", "home", "stop"]) $(id).onclick = () => (id === "stop" || ["distance", "height", "speed"].every(i => $(i).reportValidity())) && send(id)
 fetch("/api/options").then(r => r.json()).then(o => {
   for (const [id, name] of Object.entries(o.routes)) {
     const b = document.createElement("button"); b.type = "button"; b.textContent = name
