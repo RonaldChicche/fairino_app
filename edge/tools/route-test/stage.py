@@ -1,0 +1,314 @@
+"""Prueba de una ruta con el robot y la cámara reales: qué se puede hacer en cada momento y cómo (D53, D60)."""
+import asyncio
+import hashlib
+import json
+import sys
+import time
+import uuid
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "glambot-routes"))
+import kinematics as kin
+import person_lua
+import person_routes
+from motion import travel_problem
+from routes import flange_to_camera_point
+
+from edge.robot.monitor import Link
+from edge.robot.protocol import Param, Primitive, RunFailed
+from edge.session.machine import SessionManager
+from edge.session.states import State
+
+DATA = HERE.parents[1] / "data" / "route-test"
+MODES = {"start": 1, "record": 2, "home": 3}
+COUNTDOWN_S = 5
+CAMERA_LEAD_S = 3
+AT_DEG = 0.5
+MIN_BATTERY_PCT, MIN_FREE_GB = 15, 5
+
+
+class Problem(Exception):
+    """Algo que la persona puede corregir: se muestra tal cual."""
+
+
+def programs() -> dict[str, tuple[str, str]]:
+    """Ruta -> (archivo, Lua). El nombre lleva la huella del contenido: un cambio se sube como programa nuevo."""
+    found = {}
+    for route in person_routes.ROUTES:
+        lua = person_lua.program(route)
+        stem = person_lua.program_file(route).removesuffix(".lua")
+        found[route] = (f"{stem}_{hashlib.sha256(lua.encode()).hexdigest()[:8]}.lua", lua)
+    return found
+
+
+def primitives(files: dict[str, tuple[str, str]]) -> dict[str, Primitive]:
+    params = {"distance": Param(1, *person_routes.DISTANCE_MM), "height": Param(2, *person_routes.HEIGHT_MM),
+              "mode": Param(3, 1, 3), "speed": Param(8, 1, person_lua.SPEED_MAX)}
+    return {route: Primitive(file, params, take_id_variable=4, status_variable=6, echo_variable=7, done_status=3,
+                             max_seconds=240, permit_variable=5) for route, (file, _) in files.items()}
+
+
+class Stage:
+    def __init__(self, robot, camera, renderer, files, countdown: float = COUNTDOWN_S):
+        self._robot, self._camera, self._renderer, self._files = robot, camera, renderer, files
+        self._countdown = countdown
+        self._busy = asyncio.Lock()
+        self._stop = asyncio.Event()
+        self.phase, self.message, self.error, self.count = "idle", "", "", 0
+        self.camera_status = None
+        self.takes: list[dict] = []
+        self._joints: list[float] | None = None
+
+    # Lo que se ve
+
+    async def refresh(self) -> None:
+        if self._robot.link is Link.CONNECTED:
+            try:
+                self._joints = await self._robot._stable("jt_cur_pos")
+            except RuntimeError:
+                self._joints = None
+        else:
+            self._joints = None
+        if not self._busy.locked():
+            self.camera_status = await self._camera.status()
+
+    def camera_problem(self) -> str | None:
+        status = self.camera_status
+        if status is None:
+            return "La cámara está apagada o desconectada. Préndela con su botón y revisa el cable."
+        if status.overheating:
+            return "La cámara está muy caliente. Déjala enfriar."
+        if status.battery_pct < MIN_BATTERY_PCT:
+            return f"A la cámara le queda {status.battery_pct} % de batería. Cárgala antes de seguir."
+        if status.free_gb < MIN_FREE_GB:
+            return "La cámara no tiene espacio. Vacía su tarjeta."
+        return None
+
+    def where(self, route: str, distance: float, height: float) -> str:
+        """`home`, `start`, `end` u `other`, según la postura actual del brazo."""
+        if not self._joints:
+            return "unknown"
+        info = self._plan(route, distance, height)
+        for place, joints in (("start", info["start"]), ("end", info["end"]), ("home", person_routes.read_home())):
+            if person_routes.turn(self._joints, joints) < AT_DEG:
+                return place
+        return "other"
+
+    def _plan(self, route: str, distance: float, height: float) -> dict:
+        if route not in self._files:
+            raise Problem("No conozco esa ruta.")
+        for value, (low, high), name in ((distance, person_routes.DISTANCE_MM, "distancia"), (height, person_routes.HEIGHT_MM, "altura")):
+            if not low <= value <= high:
+                raise Problem(f"La {name} va de {low / 1000:g} a {high / 1000:g} metros.")
+        try:
+            return person_routes.plan(route, distance, height)[1]
+        except ValueError as exc:
+            raise Problem(f"El brazo no puede hacer esa ruta: {exc}.")
+
+    # Lo que se hace
+
+    def _begin(self) -> None:
+        if self._busy.locked():
+            raise Problem("Espera a que termine lo que está haciendo el brazo.")
+        if self._robot.link is not Link.CONNECTED:
+            raise Problem("El robot no está conectado.")
+        if not self._joints:
+            raise Problem("Todavía no se conoce la posición del brazo.")
+        self._stop.clear()
+        self.error = self.message = ""
+
+    async def to_start(self, route: str, distance: float, height: float) -> None:
+        self._begin()
+        info = self._plan(route, distance, height)
+        async with self._busy:
+            await self._check_camera()
+            await self._travel("to_start", route, distance, height, info["start"])
+            self.message = "El brazo está en la posición inicial. Ya puede entrar la persona."
+
+    async def to_home(self) -> None:
+        self._begin()
+        route = next(iter(self._files))
+        async with self._busy:
+            await self._travel("to_home", route, *person_routes.NOMINAL.values(), person_routes.read_home())
+            self.message = "El brazo está en reposo."
+
+    async def go(self, route: str, distance: float, height: float, speed: float) -> None:
+        self._begin()
+        if not 1 <= speed <= person_lua.SPEED_MAX:
+            raise Problem(f"La velocidad va de 1 a {person_lua.SPEED_MAX} %.")
+        info = self._plan(route, distance, height)
+        if person_routes.turn(self._joints, info["start"]) >= AT_DEG:
+            raise Problem("El brazo no está en la posición inicial de esta ruta.")
+        async with self._busy:
+            await self._check_camera()
+            try:
+                await self._camera.open()
+                await self._robot.set_mode(True)
+                await self._take(route, distance, height, speed, info)
+            finally:
+                await self._rest_mode()
+                await self._camera.close()
+
+    async def stop(self) -> None:
+        """Ayuda al operador, no protege a nadie: para eso está el paro de emergencia físico (D50)."""
+        self._stop.set()
+
+    async def run_arm(self, order: str, route: str, params: dict) -> None:
+        """Corre un programa del robot y, si se pide detener, insiste hasta que pare: una sola orden de parar que llegue
+        antes de que el programa arranque se perdería."""
+        async def stopper():
+            await self._stop.wait()
+            while True:
+                try:
+                    await self._robot.stop()
+                except Exception as exc:
+                    print("detener:", exc)
+                await asyncio.sleep(0.2)
+        insisting = asyncio.create_task(stopper())
+        try:
+            await self._robot.run_primitive(order, route, params)
+        finally:
+            insisting.cancel()
+
+    async def _check_camera(self) -> None:
+        self.phase = "checking"
+        try:
+            self.camera_status = await self._camera.status()
+            if problem := self.camera_problem():
+                raise Problem(problem)
+            await self._camera.prepare()
+        except Exception:
+            self.phase = "idle"
+            raise
+
+    async def _rest_mode(self) -> None:
+        # En manual ningún programa arranca, tampoco desde el panel del robot.
+        self.phase = "idle"
+        await self._robot.set_mode(False)
+
+    async def _travel(self, phase: str, route: str, distance: float, height: float, goal: list[float]) -> None:
+        if person_routes.turn(self._joints, goal) < AT_DEG:
+            self.phase = "idle"
+            return
+        if problem := travel_problem(self._joints, goal):
+            self.phase = "idle"
+            raise Problem(f"No muevo el brazo desde aquí: {problem}. Acércalo a mano al reposo.")
+        try:
+            await self._robot.set_mode(True)
+            self.phase = phase
+            if self._stop.is_set():
+                raise Problem("Detenido.")
+            mode = MODES["start" if phase == "to_start" else "home"]
+            await self.run_arm(str(uuid.uuid4()), route, {"distance": distance, "height": height, "mode": mode, "speed": 1})
+        except RunFailed as exc:
+            raise Problem("Detenido." if self._stop.is_set() else self._explain(exc))
+        finally:
+            await self._rest_mode()
+        self._joints = await self._robot._stable("jt_cur_pos")
+        if self._stop.is_set() or person_routes.turn(self._joints, goal) >= AT_DEG:
+            raise Problem("El brazo se detuvo antes de llegar.")
+
+    async def _take(self, route: str, distance: float, height: float, speed: float, info: dict) -> None:
+        take = {"id": str(uuid.uuid4()), "route": route, "distance": distance, "height": height, "speed": speed}
+        zero = time.monotonic() + self._countdown
+        manager = SessionManager(_Arm(self, zero, take), self._camera, _Video(self, take))
+        self.phase = "countdown"
+        running = None
+        try:
+            while (left := zero - time.monotonic()) > 0:
+                self.count = int(left) + 1
+                if self._stop.is_set():
+                    break
+                if running is None and left <= CAMERA_LEAD_S:
+                    running = asyncio.create_task(manager.run(take["id"], route, {"distance": distance, "height": height, "mode": MODES["record"], "speed": speed}))
+                await asyncio.sleep(0.05)
+        finally:
+            self.count = 0
+        if running is None:
+            self.message = "Cancelado. El brazo no se movió."
+            return
+        session = await running
+        if self._stop.is_set() and "seconds" not in take and session.state is not State.DONE:
+            self.message = "Cancelado. El brazo no se movió."
+            return
+        if session.state is not State.DONE:
+            raise Problem("Detenido." if self._stop.is_set() else f"La toma no salió: {session.error}")
+        self.message = "Listo. La persona puede salir."
+
+    @staticmethod
+    def _explain(exc: RunFailed) -> str:
+        observation = exc.report.get("observation")
+        reason = person_lua.STATUS.get(observation.status) if observation else None
+        return f"El brazo no completó el movimiento: {reason or '; '.join(exc.reasons)}."
+
+
+class _Arm:
+    """El brazo dentro de una toma: sale cuando la cuenta llega a cero y guarda por dónde pasó la lente."""
+
+    def __init__(self, stage: Stage, zero: float, take: dict):
+        self._stage, self._zero, self._take = stage, zero, take
+        take["recording_since"] = None
+
+    async def run_primitive(self, session_id: str, primitive: str, params: dict) -> None:
+        stage, take = self._stage, self._take
+        take["recording_since"] = time.monotonic()
+        while time.monotonic() < self._zero:
+            if stage._stop.is_set():
+                raise RuntimeError("cancelada en la cuenta")
+            await asyncio.sleep(0.02)
+        if stage._stop.is_set():
+            raise RuntimeError("cancelada en la cuenta")
+        stage.phase = "recording"
+        track: list[tuple[float, list[float]]] = []
+        watcher = asyncio.create_task(self._watch(track))
+        try:
+            await stage.run_arm(session_id, primitive, params)
+        except RunFailed as exc:
+            raise RuntimeError(stage._explain(exc))
+        finally:
+            watcher.cancel()
+            self._measure(track)
+        if stage._stop.is_set():
+            raise RuntimeError("detenida a mitad de la ruta")
+
+    async def _watch(self, track: list) -> None:
+        while True:
+            try:
+                joints = await self._stage._robot._stable("jt_cur_pos")
+                track.append((time.monotonic(), joints))
+            except RuntimeError:
+                pass
+            await asyncio.sleep(0.03)
+
+    def _measure(self, track: list) -> None:
+        lens = [(t, flange_to_camera_point(kin.forward(j), person_routes.CAMERA_TCP)[0]) for t, j in track]
+        # Unas décimas de milímetro entre lecturas son ruido, no movimiento.
+        moving = [k for k in range(1, len(lens)) if sum((a - b) ** 2 for a, b in zip(lens[k][1], lens[k - 1][1])) ** 0.5 > 0.3]
+        if not moving:
+            return
+        first, last = lens[moving[0] - 1], lens[moving[-1]]
+        length = sum(sum((a - b) ** 2 for a, b in zip(lens[k][1], lens[k - 1][1])) ** 0.5 for k in moving)
+        take = self._take
+        take.update(seconds=round(last[0] - first[0], 1), mm=round(length), delay=round(first[0] - self._zero, 2),
+                    cut=(max(0.0, first[0] - take["recording_since"] - 0.3), last[0] - first[0] + 0.6))
+        folder = DATA / take["id"]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "track.json").write_text(json.dumps([[round(t - first[0], 3), [round(v, 3) for v in j]] for t, j in track]))
+
+
+class _Video:
+    def __init__(self, stage: Stage, take: dict):
+        self._stage, self._take = stage, take
+
+    async def render(self, session_id: str) -> str:
+        stage = self._stage
+        stage.phase = "saving"
+        folder = DATA / session_id
+        folder.mkdir(parents=True, exist_ok=True)
+        raw = folder / "raw.mp4"
+        await stage._camera.download(await stage._camera.last_clip(), raw)
+        self._take["raw_mb"] = round(raw.stat().st_size / 1e6)
+        self._take["slow"] = await stage._renderer(folder, self._take.get("cut"))
+        stage.takes.insert(0, self._take)
+        return str(folder / "final.mp4")

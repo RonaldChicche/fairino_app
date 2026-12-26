@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Rutas de prueba para una persona de pie frente al robot, a partir de tres medidas.
+"""Rutas para una persona de pie frente al robot. Parámetros: su distancia a la base y su altura (C4 en Notion).
 
-Escribe routes/<ruta>.json, que el simulador abre y del que sale el Lua. No se conecta al robot. Solo escribe
-una ruta si todo su recorrido es alcanzable, con margen en las articulaciones y sin bajar a la mesa.
+Aquí se define la forma de cada ruta; person_lua.py la escribe como programa del robot, motion.py la dibuja y
+tools/route-test la corre. Este archivo no se conecta al robot.
 
-  python3 person_routes.py --mount-z 700 --distance 2000
-
-  --mount-z    del piso a la base del robot, mm
-  --distance   de la base a los pies de la persona, mm, en horizontal
-  --direction  hacia dónde está la persona: ángulo en el plano XY de la base, grados (180 = -X)
+  python3 person_routes.py        # tabla de distancias y alturas que el brazo alcanza
 """
-import argparse
+import functools
 import json
 import math
 from pathlib import Path
@@ -18,7 +14,9 @@ from pathlib import Path
 import kinematics as kin
 from routes import RelativeWaypoint, _add, _norm, aim_errors, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec
 
-ROUTES_DIR = Path(__file__).resolve().parent / "routes"
+# Montaje: del piso a la base y hacia dónde está la persona (180 = -X de la base).
+MOUNT_Z = 774
+DIRECTION_DEG = 180
 
 # Herramienta `camara` del controlador: debe tener estos mismos valores, y el Lua lo comprueba antes de mover.
 # Posición medida con tcp-calibration (B3). Giro de -90°: el soporte, abajo de la imagen, mira hacia +X de la brida.
@@ -27,96 +25,98 @@ CAMERA_TOOL = 2
 CAMERA_TCP = [-17.9, 18.7, 94.7, 8.0, 0.0, -90.0]
 # Reposo: de ahí sale el brazo hacia el inicio de una ruta y ahí vuelve. Se cambia con home.py.
 HOME_FILE = Path(__file__).resolve().parent / "home.json"
-HOME_JOINTS = json.loads(HOME_FILE.read_text(encoding="utf-8"))["joints"]
+
 # Ancho visible tras recortar 9:16 del centro de un cuadro 16:9 en Wide. Aproximado, sin medir.
 FOV_H_DEG = 42
+# La cámara mira 300 mm por debajo de los ojos: así caen en la línea del tercio superior.
 HEAD_FRAC = 0.935
 AIM_Z_OFFSET = -300
 
-ARM_REACH_WITH_CAMERA_MM = 1500
-PERSON_MARGIN_MM = 300
+# Rango de los parámetros: todo lo que hay dentro lo alcanza el brazo (la tabla de este archivo).
+DISTANCE_MM = (1900, 2400)
+HEIGHT_MM = (1400, 2000)
+NOMINAL = {"distance": 2000, "height": 1700}
+
+# La cámara se queda a esta distancia de la persona mientras el brazo llegue: el encuadre no cambia al alejarse ella.
+LENS_DISTANCE_MM = 1220
+MAX_AHEAD_MM = 950
+LENS_Z_MM = (300, 1130)
+POINTS = 13
+CURVE_STEPS = 400
+
 MIN_HEIGHT_MM = 80
 MIN_JOINT_MARGIN_DEG = 10
 MAX_JUMP_DEG = 15
 SAMPLES = 8
+
 
 def _ease(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3 - 2 * t)
 
 
-def swoop(distance, straight=False, start=(650, 450, 600), pan_ahead=780, pan_side=520, points=13):
-    """De una esquina superior baja a la altura del pecho y sigue de paneo al otro lado, en una sola curva.
-
-    El paneo es un arco alrededor de la persona (su tamaño no cambia) o, con `straight`, una recta (crece al pasar por
-    el centro).
-    """
-    radius = distance - pan_ahead
-
-    def at(t):
-        down, lateral = _ease(t / 0.55), start[1] - (start[1] + pan_side) * _ease((t - 0.12) / 0.88)
-        low = pan_ahead if straight else distance - math.sqrt(radius ** 2 - lateral ** 2)
-        return start[0] + (low - start[0]) * down, lateral, start[2] * (1 - down)
-
-    return _even(at, points)
+def aim_z(height):
+    """Altura a la que mira la cámara, desde la base."""
+    return HEAD_FRAC * height + AIM_Z_OFFSET - MOUNT_Z
 
 
-def arc(distance, center_ahead=760, side=500, rise=240, points=13):
+def _setup(distance, height):
+    ahead = min(distance - LENS_DISTANCE_MM, MAX_AHEAD_MM)
+    low = max(aim_z(height), LENS_Z_MM[0])
+    return ahead, distance - ahead, low, min(low + 600, LENS_Z_MM[1])
+
+
+def corner(t, distance, height):
+    """De la esquina superior izquierda baja a la altura del pecho y sigue de paneo a la derecha, en una sola curva."""
+    ahead, radius, low, high = _setup(distance, height)
+    down, lateral = _ease(t / 0.55), 450 - 970 * _ease((t - 0.12) / 0.88)
+    near = distance - math.sqrt(radius ** 2 - lateral ** 2)
+    return ahead - 130 + (near - ahead + 130) * down, lateral, high + (low - high) * down
+
+
+def arc(t, distance, height):
     """Rodea a la persona de derecha a izquierda a la altura del pecho, subiendo un poco."""
-    radius = distance - center_ahead
-    edge = math.asin(side / radius)
-
-    def at(t):
-        angle = edge * (2 * t - 1)
-        return distance - radius * math.cos(angle), radius * math.sin(angle), rise * t
-    return _even(at, points)
+    _, radius, low, _ = _setup(distance, height)
+    angle = math.asin(500 / radius) * (2 * t - 1)
+    return distance - radius * math.cos(angle), radius * math.sin(angle), low + 240 * t
 
 
-def _even(at, points):
-    """Puntos a igual distancia entre sí sobre la curva `at(0..1)`, para que la velocidad sea pareja."""
-    curve = [at(i / 400) for i in range(401)]
+ROUTES = {"persona-esquina-arco": corner, "persona-arco": arc}
+
+
+def lens_points(name, distance, height):
+    """Puntos de la lente (hacia la persona, hacia la izquierda de la cámara, altura), a igual distancia entre sí."""
+    curve = [ROUTES[name](i / CURVE_STEPS, distance, height) for i in range(CURVE_STEPS + 1)]
     lengths = [0.0]
     for a, b in zip(curve, curve[1:]):
         lengths.append(lengths[-1] + math.dist(a, b))
-    return [curve[min(range(401), key=lambda i: abs(lengths[i] - lengths[-1] * n / (points - 1)))] for n in range(points)]
+    points, j = [], 0
+    for n in range(POINTS):
+        while j < CURVE_STEPS and lengths[j] < lengths[-1] * n / (POINTS - 1) - 1e-6:
+            j += 1
+        points.append(curve[j])
+    return points
 
 
-# Posición de la cámara en cada punto: (hacia la persona desde el eje de la base, hacia un lado, sobre la mira), mm.
-# Las fijas no dependen de --distance: así quedan siempre al alcance y al alejar a la persona solo cambia el encuadre.
-SHAPES = {
-    "persona-esquina-arco": swoop,
-    "persona-esquina-recta": lambda distance: swoop(distance, straight=True),
-    "persona-grua": [(900, 0, -100), (900, 0, 100), (900, 0, 300), (900, 0, 500)],
-    "persona-arco": arc,
-    "persona-acercamiento": [(550, 0, 250), (720, 0, 170), (880, 0, 90), (1000, 0, 30)],
-}
-
-
-def build_spec(name, shape, args):
-    direction = math.radians(args.direction)
-    head = HEAD_FRAC * args.person_height
-    target = [args.distance * math.cos(direction), args.distance * math.sin(direction),
-              head + AIM_Z_OFFSET - args.mount_z]
-    points = shape(args.distance) if callable(shape) else shape
-    waypoints = []
-    forward, side = (math.cos(direction), math.sin(direction)), (-math.sin(direction), math.cos(direction))
-    for i, (ahead, lateral, dz) in enumerate(points, 1):
-        back = ahead - args.distance
-        offset = [back * forward[0] + lateral * side[0], back * forward[1] + lateral * side[1], dz]
-        waypoints.append({"id": i, "offset": [round(v, 1) for v in offset]})
+def build_spec(name, distance=NOMINAL["distance"], height=NOMINAL["height"]):
+    angle = math.radians(DIRECTION_DEG)
+    forward, side = (math.cos(angle), math.sin(angle)), (-math.sin(angle), math.cos(angle))
+    target = [distance * forward[0], distance * forward[1], aim_z(height)]
+    offsets = [[(ahead - distance) * forward[0] + lateral * side[0], (ahead - distance) * forward[1] + lateral * side[1], z - target[2]]
+               for ahead, lateral, z in lens_points(name, distance, height)]
     return {
-        "name": name,
-        "target": [round(v, 1) for v in target],
-        "subject_height": args.person_height,
-        "aim_z_offset": AIM_Z_OFFSET,
-        "robot": {"mount_z": args.mount_z, "reach_mm": 1400},
+        "name": name, "target": target, "subject_height": height, "aim_z_offset": AIM_Z_OFFSET,
+        "robot": {"mount_z": MOUNT_Z, "reach_mm": 1400},
         "camera": {"fov_h_deg": FOV_H_DEG, "tool": CAMERA_TOOL, "tcp": CAMERA_TCP},
-        "motion": {"speed": 10, "acc": 20, "blend_mm": 30 if callable(shape) else 10, "camera_timeout_s": 30},
+        "motion": {"speed": 10, "acc": 20, "blend_mm": 30, "camera_timeout_s": 30},
         "seed_joints": None,
-        "waypoints": waypoints,
-        "segments": [{"from": i, "to": i + 1, "type": "line", "bulge_mm": 0, "samples": 6}
-                     for i in range(1, len(waypoints))],
+        "waypoints": [{"id": i, "offset": offset} for i, offset in enumerate(offsets, 1)],
+        "segments": [],
     }
+
+
+def read_home():
+    return json.loads(HOME_FILE.read_text(encoding="utf-8"))["joints"]
 
 
 def camera_path(spec, samples):
@@ -126,6 +126,12 @@ def camera_path(spec, samples):
     for a, b in zip(camera, camera[1:]):
         path.extend(interpolate_pose(a, b, k / samples) for k in range(1, samples + 1))
     return path
+
+
+def flange_path(spec, samples=SAMPLES):
+    """Poses de la brida que siguen a la cámara a lo largo de la ruta."""
+    cameras = [RelativeWaypoint(p[:3], p[3:]) for p in camera_path(spec, samples)]
+    return [(*wp.offset, *wp.rpy) for wp in camera_to_flange(cameras, camera_tcp(spec["camera"]))]
 
 
 def follow(poses, seed):
@@ -149,71 +155,62 @@ def follow(poses, seed):
     return margin, height, track
 
 
-def flange_path(spec, samples=SAMPLES):
-    """Poses de la brida que siguen a la cámara a lo largo de la ruta."""
-    cameras = [RelativeWaypoint(p[:3], p[3:]) for p in camera_path(spec, samples)]
-    return [(*wp.offset, *wp.rpy) for wp in camera_to_flange(cameras, camera_tcp(spec["camera"]))]
+def turn(a, b):
+    """Lo que gira la articulación que más gira entre dos posturas."""
+    return max(abs(x - y) for x, y in zip(a, b))
 
 
-def route_end(spec):
-    """Articulaciones al terminar la ruta, saliendo de su postura inicial."""
-    joints = spec["seed_joints"]
-    for pose in flange_path(spec):
-        joints = kin.inverse(pose, joints)[0]
-    return joints
+def _start_candidates(name, distance, height, poses, home):
+    """Posturas para el primer punto. La ruta nominal elige la que menos gira desde el reposo, porque un giro grande de
+    muñeca enreda el cable; las demás parten de la nominal, igual que el programa del robot."""
+    if (distance, height) == (NOMINAL["distance"], NOMINAL["height"]):
+        return sorted(kin.inverse(poses[0]), key=lambda seed: turn(seed, home))
+    return kin.inverse(poses[0], nominal_start(name, tuple(home)))[:1]
 
 
-def plan(spec, home=HOME_JOINTS):
-    """Pone en el spec la mejor postura de partida y devuelve el resumen de la ruta. Falla si ninguna sirve."""
-    target = tuple(spec["target"])
-    tcp = camera_tcp(spec["camera"])
+@functools.lru_cache(maxsize=None)
+def nominal_start(name, home):
+    return plan(name, home=home)[1]["start"]
+
+
+def plan(name, distance=NOMINAL["distance"], height=NOMINAL["height"], home=None):
+    """Ruta con sus posturas: spec, y un resumen con `start`, `end` y medidas. ValueError si el brazo no puede hacerla."""
+    home = home or read_home()
+    spec = build_spec(name, distance, height)
+    target, tcp = tuple(spec["target"]), camera_tcp(spec["camera"])
     poses = flange_path(spec)
-
-    outcomes = [(seed, follow(poses, seed)) for seed in kin.inverse(poses[0])]
-    valid = [(seed, o) for seed, o in outcomes if not isinstance(o, str)]
-    if not valid:
-        reasons = sorted({o for _, o in outcomes}) or [kin.check(poses[0])["detail"]]
-        raise ValueError("; ".join(reasons))
-    # La que menos gira desde el reposo: un giro grande de muñeca enreda el cable de la cámara.
-    turn = lambda joints: max(abs(a - b) for a, b in zip(joints, home))
-    seed, (margin, height, _) = min(valid, key=lambda item: turn(item[0]))
-    spec["seed_joints"] = [round(v, 4) for v in seed]
-    offsets = [w["offset"] for w in spec["waypoints"]]
-    return {
-        "margin": margin, "height": height, "turn": turn(seed),
-        "aim": max(aim_errors(p, target, tcp)[0] for p in poses),
-        "tilt": max(abs(aim_errors(p, target, tcp)[1]) for p in poses),
-        "length": sum(math.dist(a, b) for a, b in zip(offsets, offsets[1:])),
-        "near": min(_norm(o) for o in offsets), "far": max(_norm(o) for o in offsets),
-    }
+    reasons = []
+    for seed in _start_candidates(name, distance, height, poses, home):
+        outcome = follow(poses, seed)
+        if isinstance(outcome, str):
+            reasons.append(outcome)
+            continue
+        margin, low, track = outcome
+        spec["seed_joints"] = [round(v, 4) for v in seed]
+        distances = [_norm(w["offset"]) for w in spec["waypoints"]]
+        return spec, {
+            "start": seed, "end": track[-1], "margin": margin, "height": low,
+            "turn": max(turn(seed, home), turn(track[-1], home)),
+            "aim": max(aim_errors(p, target, tcp)[0] for p in poses), "near": min(distances), "far": max(distances),
+        }
+    raise ValueError("; ".join(reasons) or kin.check(poses[0])["detail"])
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mount-z", type=float, required=True)
-    parser.add_argument("--distance", type=float, required=True)
-    parser.add_argument("--direction", type=float, default=180.0)
-    parser.add_argument("--person-height", type=float, default=1700.0)
-    args = parser.parse_args()
-    if args.distance < ARM_REACH_WITH_CAMERA_MM + PERSON_MARGIN_MM:
-        parser.error(f"a {args.distance:.0f} mm la persona queda al alcance del brazo o muy cerca: "
-                     f"usa al menos {ARM_REACH_WITH_CAMERA_MM + PERSON_MARGIN_MM} mm")
-
-    failed = False
-    for name, shape in SHAPES.items():
-        spec = build_spec(name, shape, args)
-        try:
-            info = plan(spec)
-        except ValueError as exc:
-            failed = True
-            print(f"{name}: NO SIRVE, no se escribió. {exc}")
-            continue
-        (ROUTES_DIR / f"{name}.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"{name}: {info['length']:.0f} mm de recorrido · cámara a {info['near']:.0f}-{info['far']:.0f} mm de la persona · "
-              f"margen articular {info['margin']:.0f}° · giro desde el reposo {info['turn']:.0f}° · altura mínima sobre la base {info['height']:.0f} mm · "
-              f"puntería {info['aim']:.2f}° · horizonte {info['tilt']:.2f}°")
-    return 1 if failed else 0
+    for name in ROUTES:
+        print(f"\n{name}: margen articular / giro desde o hacia el reposo / distancia mínima de la cámara a la persona")
+        heights = range(HEIGHT_MM[0], HEIGHT_MM[1] + 1, 200)
+        print("distancia " + "".join(f"{h / 1000:>16.2f} m" for h in heights))
+        for distance in range(DISTANCE_MM[0], DISTANCE_MM[1] + 1, 250):
+            cells = []
+            for height in heights:
+                try:
+                    _, info = plan(name, distance, height)
+                    cells.append(f"{info['margin']:.0f}° / {info['turn']:.0f}° / {info['near'] / 1000:.2f}")
+                except ValueError:
+                    cells.append("no llega")
+            print(f"{distance / 1000:>7.2f} m " + "".join(f"{c:>18}" for c in cells))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

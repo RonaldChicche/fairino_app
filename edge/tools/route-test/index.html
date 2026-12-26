@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probar una ruta</title>
+<link rel="icon" href="/design/logos/isotipo-lime.svg">
+<link rel="stylesheet" href="/design/tokens.css">
+<link rel="stylesheet" href="/design/components.css">
+<style>
+  body { margin: 0; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+  .dz-split { --side: 420px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+  .now { display: grid; gap: 8px; place-items: center; text-align: center; min-height: 220px; align-content: center; }
+  .now b { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, 4vw, 48px); line-height: 1.2; }
+  .now[data-count="1"] b { font-size: clamp(90px, 14vw, 170px); line-height: 1; }
+  .acts { display: grid; gap: 12px; }
+  .acts .dz-btn { width: 100%; justify-content: center; min-height: var(--touch-lg); font-size: 22px; }
+  .acts .dz-btn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+  #stop { background: var(--coral); color: var(--on-color); }
+  video { width: min(100%, 340px); aspect-ratio: 9/16; background: var(--bg-2); border: 1px solid var(--line); justify-self: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="dz dz-app" data-theme="dark">
+  <header class="dz-bar">
+    <img src="/design/logos/isotipo-lime.svg" alt="Datzon" width="36" height="36">
+    <h1 class="heading">Probar una ruta</h1>
+    <div class="end"><span class="dz-status" id="robot" data-state="wait"><span></span></span><span class="dz-status" id="camera" data-state="wait"><span></span></span></div>
+  </header>
+  <main class="dz-main">
+    <div class="dz-split">
+      <section class="stack">
+        <div class="dz-panel now" id="now" role="status"><b></b><p class="muted"></p></div>
+        <div class="dz-notice" data-state="fail" id="error" role="alert" hidden></div>
+        <div class="acts">
+          <button type="button" class="dz-btn" id="stop" hidden>Detener</button>
+          <button type="button" class="dz-btn" id="start">1 · Posición inicial</button>
+          <button type="button" class="dz-btn" id="go">2 · Go</button>
+          <button type="button" class="dz-btn dz-btn--ghost" id="home">Volver al reposo</button>
+        </div>
+        <p class="muted">Antes de tocar un botón: nadie al alcance del brazo y el paro de emergencia físico en la mano. Detener ayuda, pero no lo reemplaza.</p>
+      </section>
+      <section class="stack">
+        <div class="dz-panel stack">
+          <div class="dz-seg" role="group" aria-label="Ruta" id="routes"></div>
+          <div class="pair">
+            <div class="dz-input"><label for="distance">Distancia, en metros</label><input id="distance" type="number" step="0.05"></div>
+            <div class="dz-input"><label for="height">Altura, en metros</label><input id="height" type="number" step="0.05"></div>
+          </div>
+          <div class="dz-input"><label for="speed">Velocidad de la ruta, en %</label><input id="speed" type="number" min="1" max="60" step="1" value="10"><p class="dz-input-help">Empieza en 10. Súbela solo después de ver la ruta completa.</p></div>
+        </div>
+        <div class="dz-panel stack" id="last" hidden>
+          <h2 class="heading">Última toma</h2>
+          <video id="video" controls playsinline preload="metadata"></video>
+          <p id="facts"></p>
+          <p class="muted" id="pace"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id)
+const PLACE = { home: ["En reposo", "La cámara está al alcance de la mano. Revisa el cable y la pantalla."], start: ["En posición inicial", "Ya puede entrar la persona. Go empieza la cuenta de 5 segundos."],
+  end: ["Ruta terminada", "Puedes volver al reposo o ir otra vez a la posición inicial."], other: ["Brazo en otra posición", "Llévalo al reposo o a la posición inicial."], unknown: ["Sin datos del brazo", ""] }
+const PHASE = { checking: ["Revisando la cámara", ""], to_start: ["Yendo a la posición inicial", "Nadie al alcance del brazo."], to_home: ["Volviendo al reposo", "Nadie al alcance del brazo."],
+  recording: ["¡Acción!", "Grabando y moviendo el brazo."], saving: ["Preparando el video", "El brazo ya no se mueve. Puede tardar unos minutos."] }
+let route = null, shown = null, state = null
+const values = () => ({ route, distance: Math.round($("distance").value * 1000), height: Math.round($("height").value * 1000) })
+
+function status(id, bad, good) { $(id).dataset.state = bad ? "fail" : "ok"; $(id).firstElementChild.textContent = bad ? good[0] : good[1] }
+function draw() {
+  const s = state, moving = s.phase !== "idle"
+  const counting = s.phase === "countdown" && s.count > 0
+  const [title, detail] = counting ? [s.count, "Prepárate."] : PHASE[s.phase] || PLACE[s.place]
+  $("now").dataset.count = counting ? 1 : 0
+  $("now").firstElementChild.textContent = title
+  $("now").lastElementChild.textContent = !moving && s.message ? s.message : detail
+  const problem = s.robot || s.error || (!moving && s.camera)
+  $("error").hidden = !problem; $("error").textContent = problem || ""
+  status("robot", s.robot, ["Robot sin conexión", "Robot listo"])
+  status("camera", s.camera, ["Cámara no lista", `Cámara lista, ${s.battery} %`])
+  $("stop").hidden = !s.can.stop
+  for (const id of ["start", "go", "home"]) { $(id).hidden = s.can.stop; $(id).disabled = !s.can[id] }
+  document.querySelectorAll("#routes button, input").forEach(e => { e.disabled = moving })
+  const t = s.takes[0]
+  $("last").hidden = !t
+  if (t && t.id !== shown) {
+    shown = t.id
+    $("video").src = `/video/${t.id}.mp4`
+    $("facts").textContent = t.seconds ? `El brazo recorrió ${(t.mm / 1000).toFixed(2)} m en ${t.seconds} s, a ${Math.round(t.mm / t.seconds)} mm por segundo. Salió ${t.delay} s después del cero.` : "No se pudo medir el movimiento."
+    $("pace").textContent = t.slow >= 1 ? `El video va ${t.slow} veces más lento que en vivo.` : `El video va ${(1 / t.slow).toFixed(1)} veces más rápido que en vivo, para ver cómo se sentiría el movimiento a velocidad final.`
+  }
+}
+async function poll() {
+  try {
+    const v = values(), res = await fetch(`/api/state?route=${v.route}&distance=${v.distance}&height=${v.height}`)
+    if (res.ok) { state = await res.json(); draw() }
+  } catch { if (state) { state = { ...state, robot: "Se cerró el programa de prueba.", can: {} }; draw() } }
+  setTimeout(poll, state?.phase === "idle" ? 700 : 200)
+}
+async function send(action) {
+  if (action !== "stop") for (const id of ["start", "go", "home"]) $(id).disabled = true
+  const res = await fetch(`/api/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values(), speed: +$("speed").value }) })
+  if (!res.ok) { const b = await res.json().catch(() => ({})); $("error").hidden = false; $("error").textContent = b.error || "No se pudo." }
+}
+for (const id of ["start", "go", "home", "stop"]) $(id).onclick = () => (id === "stop" || ["distance", "height", "speed"].every(i => $(i).reportValidity())) && send(id)
+fetch("/api/options").then(r => r.json()).then(o => {
+  for (const [id, name] of Object.entries(o.routes)) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = name
+    b.onclick = () => { route = id; document.querySelectorAll("#routes button").forEach(x => x.setAttribute("aria-pressed", x === b)) }
+    $("routes").append(b)
+  }
+  for (const id of ["distance", "height"]) { $(id).min = o[id][0] / 1000; $(id).max = o[id][1] / 1000; $(id).value = o.nominal[id] / 1000 }
+  $("routes").firstElementChild.click(); poll()
+})
+</script>
+</body>
+</html>

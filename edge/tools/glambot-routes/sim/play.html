@@ -19,6 +19,7 @@
   #shot i:nth-of-type(-n+2) { top: 0; bottom: 0; width: 1px; }
   #shot i:nth-of-type(n+3) { left: 0; right: 0; height: 1px; }
   #shot[data-off="1"] { opacity: .35; }
+  .where { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
   .check { display: flex; align-items: center; gap: 12px; min-height: var(--touch); font-size: 16px; }
   .check input { width: 24px; height: 24px; accent-color: var(--lime); }
   #time { width: 100%; height: 40px; accent-color: var(--lime); }
@@ -54,6 +55,10 @@
           <span class="dz-status" id="phase" data-state="wait"><span></span></span>
         </div>
         <input type="range" id="time" min="0" value="0" aria-label="Momento del recorrido">
+        <div class="where">
+          <div class="dz-input"><label for="distance">Distancia de la persona a la base, en metros</label><input id="distance" type="number" min="1.9" max="2.4" step="0.05" value="2"></div>
+          <div class="dz-input"><label for="height">Altura de la persona, en metros</label><input id="height" type="number" min="1.4" max="2" step="0.05" value="1.7"></div>
+        </div>
         <span class="dz-status" id="framing"><span></span></span>
         <label class="check"><input type="checkbox" id="approach">Mostrar también la ida desde el reposo y la vuelta</label>
         <p class="muted">Arrastra para girar la vista y usa la rueda para acercarte. Es una simulación: el brazo real no se mueve. La velocidad en pantalla no es la real, y la mesa es aproximada. No aparecen la repisa, las luces ni el cable.</p>
@@ -200,9 +205,10 @@ function begin() {
 }
 async function open(route) {
   setPlaying(false); $("notice").hidden = true
-  const res = await fetch(`/api/motion/${route}`), body = await res.json()
+  const res = await fetch(`/api/motion/${route}?distance=${$("distance").value * 1000}&height=${$("height").value * 1000}`), body = await res.json()
   if (!res.ok) { $("notice").textContent = `No se puede ver esta ruta: ${body.error}.`; $("notice").hidden = false; return }
-  data = body; name = route;   document.querySelectorAll("#routes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.route === name))
+  data = body; name = route
+  document.querySelectorAll("#routes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.route === name))
   build(); joints(); framing(); begin()
 }
 for (const [route, label] of ROUTES) {
@@ -210,6 +216,7 @@ for (const [route, label] of ROUTES) {
 }
 $("play").onclick = () => { if (!playing && at >= until) at = from; setPlaying(!playing) }
 $("approach").onchange = begin
+for (const id of ["distance", "height"]) $(id).onchange = () => $(id).reportValidity() && open(name)
 $("time").oninput = () => { setPlaying(false); at = +$("time").value; draw() }
 let grab = null
 view.onpointerdown = e => { grab = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId) }

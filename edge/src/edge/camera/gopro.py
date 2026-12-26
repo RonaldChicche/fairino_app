@@ -23,6 +23,9 @@ CAPTURE = {
     124: (1, "bitrate alto"),
     59: (0, "apagado automático en Nunca"),
     112: (5, "orientación fija en horizontal"),
+    117: (2, "nitidez baja"),
+    115: (12, "balance de blancos en 5000K"),
+    13: (1, "ISO máximo 1600"),
 }
 
 

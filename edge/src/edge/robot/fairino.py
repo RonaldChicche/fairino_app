@@ -170,6 +170,8 @@ class FairinoRobot:
         if max(abs(a - b) for a, b in zip(joints, now)) > 0.05:
             raise RunFailed(["el brazo se movió desde que se leyó su posición"], {})
         await self._call(self._sdk.ProgramRun)
+        if spec.permit_variable:
+            await self._give_permit(spec, request_id)
 
         seen_moving, stopped, alive = await self._watch(spec.max_seconds)
         # Tras un paro el controlador puede rechazar lecturas: el veredicto debe salir igual.
@@ -185,6 +187,18 @@ class FairinoRobot:
         problems = failures(observation)
         if problems:
             raise RunFailed(problems, {"start": start, "end": end, "observation": observation})
+
+    async def _give_permit(self, spec: Primitive, request_id: float) -> None:
+        """Mientras el programa no lo pida no se escribe nada. Si ya se está moviendo o falló, no hacía falta."""
+        deadline = time.monotonic() + START_TIMEOUT
+        while time.monotonic() < deadline:
+            status, echo = await self._variable(spec.status_variable), await self._variable(spec.echo_variable)
+            if echo == request_id and status == spec.waiting_status:
+                await self._call(self._sdk.SetSysVarValue, spec.permit_variable, request_id)
+                return
+            if echo == request_id and (status < 0 or status > spec.waiting_status):
+                return
+            await asyncio.sleep(self._poll)
 
     async def _watch(self, max_seconds: float) -> tuple[bool, bool, bool]:
         start = time.monotonic()

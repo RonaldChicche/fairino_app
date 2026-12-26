@@ -9,7 +9,7 @@ que es el único lugar con la geometría: el visor dibuja, Python calcula.
 API:
   GET  /api/routes             · nombres de las rutas guardadas
   GET  /api/routes/<nombre>    · el JSON de una ruta
-  GET  /api/motion/<nombre>    · el movimiento completo del brazo, para play.html
+  GET  /api/motion/<nombre>?distance=&height=  · el movimiento completo del brazo, para play.html
   POST /api/routes/<nombre>    · guarda el JSON de una ruta
   POST /api/validate/<nombre>  · informe de alcance punto a punto (routes.validate_spec)
   POST /api/generate/<nombre>  · valida y escribe routes/<nombre>.lua; 400 con el informe si algo falla
@@ -22,6 +22,7 @@ import re
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 SIM_DIR = Path(__file__).resolve().parent
 ROUTES_DIR = SIM_DIR.parent / "routes"
@@ -74,10 +75,11 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 self._send_json(json.loads(path.read_text(encoding="utf-8")))
         elif self.path.startswith("/api/motion/"):
-            path = self._route_path(self.path[len("/api/motion/"):])
+            url = urlsplit(self.path)
+            query = {k: float(v[0]) for k, v in parse_qs(url.query).items()}
             try:
-                self._send_json(motion.motion(json.loads(path.read_text(encoding="utf-8"))))
-            except (AttributeError, OSError, KeyError, TypeError, ValueError) as exc:
+                self._send_json(motion.motion(url.path[len("/api/motion/"):], query["distance"], query["height"]))
+            except (KeyError, ValueError) as exc:
                 self._send_json({"error": str(exc)}, 400)
         else:
             super().do_GET()
