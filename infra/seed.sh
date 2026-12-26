@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Crea las credenciales de prueba y las guarda en Parameter Store. No las muestra ni las escribe en disco (D42).
+# Crea las credenciales de prueba y las guarda en Parameter Store. No las muestra (D42).
 #   infra/seed.sh dev
 # Para verlas, en tu terminal: infra/seed.sh dev show
 set -euo pipefail
@@ -11,10 +11,13 @@ if [[ "${2:-}" == show ]]; then
   exit
 fi
 
+# El CLI no lee JSON desde una tubería, y como argumento la clave se vería en la lista de procesos.
+tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
+
 seed() {
   [[ "$(read_value "$1")" == pendiente ]] || { echo "$1 ya tenía valor: no se cambia"; return; }
-  printf '{"Name":"%s","Value":"%s","Type":"SecureString","Overwrite":true}' "$prefix/$1" "$2" |
-    aws ssm put-parameter --cli-input-json file:///dev/stdin >/dev/null
+  printf '{"Name":"%s","Value":"%s","Type":"SecureString","Overwrite":true}' "$prefix/$1" "$2" > "$tmp"
+  aws ssm put-parameter --cli-input-json "file://$tmp" >/dev/null
   echo "$1 creado"
 }
 seed admin-password "$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')"
