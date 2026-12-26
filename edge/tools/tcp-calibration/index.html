@@ -10,7 +10,6 @@
 <style>
   body { margin: 0; }
   .stack { display: grid; gap: 20px; align-content: start; }
-  .photo { width: 100%; border-radius: var(--cut-md); display: block; background: var(--bg-2); }
   .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .numbers div { display: grid; }
   .numbers b { font-family: var(--font-mono); font-size: 26px; }
@@ -22,31 +21,33 @@
 <div class="dz dz-app" data-theme="dark">
   <header class="dz-bar">
     <img src="/design/logos/isotipo-lime.svg" alt="Datzon" width="36" height="36">
-    <h1 class="heading">Calibrar la cámara</h1>
+    <h1 class="heading">Calibrar la cámara con una punta</h1>
     <div class="end">
       <span class="dz-status" id="robot" data-state="wait"><span></span></span>
-      <button type="button" class="dz-btn dz-btn--ghost dz-btn--sm" id="connect-robot">Conectar robot</button>
-      <span class="dz-status" id="camera" data-state="wait"><span></span></span>
-      <button type="button" class="dz-btn dz-btn--ghost dz-btn--sm" id="connect-camera">Conectar cámara</button>
+      <button type="button" class="dz-btn dz-btn--ghost dz-btn--sm" id="connect">Conectar robot</button>
     </div>
   </header>
   <main class="dz-main">
     <div class="dz-split">
       <section class="stack">
-        <div class="dz-seg" role="group" aria-label="Forma de calibrar">
-          <button type="button" data-mode="pattern">Con patrón (recomendado)</button>
-          <button type="button" data-mode="touch">Con una punta</button>
+        <div class="dz-seg" role="group" aria-label="Tipo de punto">
+          <button type="button" data-kind="touch">1 · Pegado a la punta</button>
+          <button type="button" data-kind="center">2 · Punta al centro</button>
+          <button type="button" data-kind="edge">3 · Punta al borde</button>
         </div>
-        <div class="stack" id="help"></div>
+        <p id="help"></p>
+        <div class="dz-panel"><span class="muted">Siguiente punto</span><p class="heading" id="next"></p></div>
         <button type="button" class="dz-btn dz-btn--lg" id="save">Guardar punto</button>
         <div class="dz-notice" id="notice" role="status" hidden></div>
-        <img class="photo" id="photo" alt="Última foto del patrón" hidden>
+        <div class="dz-input"><label for="gap">Separación entre el lente y la punta al acercarte, en mm</label>
+          <input id="gap" type="number" min="0" max="50" step="1"><p class="dz-input-help">Mídela con una regla. Se descuenta sola al completar el paso 2.</p></div>
       </section>
       <section class="stack">
         <div class="dz-panel stack" id="result"></div>
         <div class="dz-panel">
-          <h2 class="heading" id="count"></h2>
+          <h2 class="heading">Puntos guardados</h2>
           <ul class="dz-rows" id="points"></ul>
+          <p class="muted" id="empty">Todavía ninguno.</p>
         </div>
         <button type="button" class="dz-btn dz-btn--ghost" id="restart">Empezar de nuevo</button>
       </section>
@@ -55,112 +56,104 @@
 </div>
 <script>
 const $ = id => document.getElementById(id)
-const GOAL = { pattern: 12, touch: 6 }
-const GUIDE = {
-  pattern: ['De frente, a unos 40 cm del patrón', 'Inclinada unos 30° hacia la izquierda', 'Inclinada unos 30° hacia la derecha',
-    'Mirando el patrón desde arriba', 'Mirando el patrón desde abajo', 'Girada unos 30° como un volante, a la derecha',
-    'Girada unos 30° como un volante, a la izquierda', 'De frente y más cerca, a 30 cm', 'De frente y más lejos, a 50 cm',
-    'Desde arriba y a la izquierda', 'Desde abajo y a la derecha', 'Girada e inclinada a la vez'],
-  touch: ['De frente a la punta', 'Inclinada 30° hacia la izquierda', 'Inclinada 30° hacia la derecha', 'Desde arriba',
-    'Desde abajo', 'Girada 40° como un volante'],
+const STEPS = {
+  touch: { goal: 6, name: 'Pegado', help: 'Fija una punta que no se mueva. Acerca el centro del lente lo más que puedas, sin tocarlo y dejando siempre la misma separación. Cambia la inclinación en cada punto.',
+    guide: ['De frente a la punta', 'Inclinado 30° hacia la izquierda', 'Inclinado 30° hacia la derecha', 'Desde arriba, unos 30°', 'Desde abajo, unos 30°', 'Girado unos 40° como un volante'] },
+  center: { goal: 1, name: 'Al centro', help: 'Aleja la cámara a unos 30 cm y muévela hasta ver la punta justo en el centro de la pantalla de la GoPro. De aquí sale hacia dónde mira.',
+    guide: ['A 30 cm, con la punta en el centro de la pantalla'] },
+  edge: { goal: 1, name: 'Al borde', help: 'A la misma distancia, mueve la cámara hasta ver la punta en el borde derecho de la pantalla, a media altura. De aquí sale si la cámara está girada.',
+    guide: ['A 30 cm, con la punta en el borde derecho, a media altura'] },
 }
-const HELP = {
-  pattern: `<p>Pega el patrón en algo plano y rígido, donde no se mueva. Mueve tú el brazo, despacio, y guarda cada posición con el brazo quieto.
-    El patrón tiene que salir completo.</p><a class="dz-btn dz-btn--ghost" href="/pattern" target="_blank">Abrir el patrón para imprimir</a>`,
-  touch: `<p>Fija una punta que no se mueva y pon el centro del lente delante de ella, sin tocarla, siempre a la misma distancia.
-    Repite desde ángulos distintos. No da el ángulo de la cámara, y la distancia que dejes queda sumada al resultado.</p>`,
-}
-let mode = 'pattern', state = null, working = false
+let kind = 'touch', state = null, working = false, drawn = ''
+const mm = v => `${v.toFixed(1)} mm`, deg = v => `${v.toFixed(1)}°`
+const of = k => state.points.filter(p => p.kind === k)
 
-const mm = v => `${v.toFixed(1)} mm`, deg = v => `${v.toFixed(2)}°`
 async function send(path, body = {}) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const data = await r.json()
   if (!r.ok) throw new Error(data.error)
 }
-function notice(text, kind) {
+function notice(text, tone) {
   $('notice').hidden = !text; $('notice').textContent = text || ''
-  if (kind) $('notice').dataset.state = kind; else delete $('notice').dataset.state
+  if (tone) $('notice').dataset.state = tone; else delete $('notice').dataset.state
 }
 async function act(label, work, done) {
-  if (working) return
+  if (working) return false
   working = true; notice(label); draw()
-  try { await work(); notice(done, 'ok') } catch (e) { notice(e.message, 'fail') }
-  working = false; await refresh()
+  let ok = true
+  try { await work(); notice(done, 'ok') } catch (e) { ok = false; notice(e.message, 'fail') }
+  working = false; drawn = ''; await refresh()
+  return ok
 }
-const save = () => act(mode === 'pattern' ? 'Tomando la foto. No muevas el brazo.' : 'Guardando. No muevas el brazo.',
-  () => send('/api/point', { mode }), 'Punto guardado. Ya puedes mover el brazo.')
-
-function status(id, name, s) {
-  $(id).dataset.state = s.connected ? 'ok' : s.error ? 'fail' : 'wait'
-  $(id).firstElementChild.textContent = `${name} ${s.connected ? 'listo' : 'sin conectar'}`.replace('Cámara listo', 'Cámara lista')
-  $(`connect-${id}`).hidden = s.connected
-  $(`connect-${id}`).disabled = working
+async function save() {
+  const saved = kind
+  if (!await act('Guardando. No muevas el brazo.', () => send('/api/point', { kind }), 'Punto guardado. Ya puedes mover el brazo.')) return
+  // Pasa sola al paso siguiente cuando este ya tiene lo suyo.
+  const order = Object.keys(STEPS), after = order[order.indexOf(saved) + 1]
+  if (after && !state.result.aim_problem && of(saved).length === STEPS[saved].goal && !of(after).length) { kind = after; draw() }
 }
-function drawResult(r, n) {
+function drawResult(r) {
   const box = $('result')
-  if (!r?.tcp) {
+  if (!r.tcp) {
     box.innerHTML = '<h2 class="heading">Resultado</h2><p class="muted"></p>'
-    box.lastElementChild.textContent = state.solving ? 'Calculando…' : r ? `Todavía no: ${r.missing}.` : 'Aparece cuando haya suficientes puntos.'
+    box.lastElementChild.textContent = `Todavía no: ${r.missing}.`
     return
   }
-  const [x, y, z, rx, ry, rz] = r.tcp
-  const good = r.error_mm <= 3 && (r.error_deg ?? 0) <= 0.5 && n >= GOAL[mode]
+  const [x, y, z, rx, ry, rz] = r.tcp, full = rx !== null
   const cell = (k, v) => `<div><span class="muted">${k}</span><b>${v}</b></div>`
-  box.innerHTML = `<h2 class="heading">${mode === 'pattern' ? 'El lente, medido desde la brida' : 'La punta, medida desde la brida'}</h2>
-    <div class="numbers">${cell('X', mm(x))}${cell('Y', mm(y))}${cell('Z', mm(z))}${rx === null ? '' : cell('Rx', deg(rx)) + cell('Ry', deg(ry)) + cell('Rz', deg(rz))}</div>
-    <span class="dz-status" data-state="${good ? 'ok' : 'wait'}"><span>${good ? 'Los puntos coinciden entre sí' : 'Falta precisión: guarda más puntos o quita el peor'}
-    <small>Error estimado: ${mm(r.error_mm)}${r.error_deg === null ? '' : ` y ${deg(r.error_deg)}`}</small></span></span>
-    ${mode === 'touch' ? '<p class="muted">El error estimado no incluye la distancia que dejaste entre el lente y la punta.</p>' : ''}
-    ${state.solving ? '<p class="muted">Calculando con los últimos cambios…</p>' : ''}`
+  const pending = r.aim_problem ? r.aim_problem : r.error_deg === null ? 'falta el punto 2 para saber hacia dónde mira y descontar la separación' : full ? '' : 'falta el punto 3 para saber si está girada'
+  const text = pending ? `Incompleto: ${pending}` : r.error_mm > 6 ? 'Los puntos no coinciden bien: guarda más o quita el peor' : 'Completo'
+  box.innerHTML = `<h2 class="heading">${r.gap_applied ? 'El lente, medido desde la brida' : 'La punta, medida desde la brida'}</h2>
+    <div class="numbers">${cell('X', mm(x))}${cell('Y', mm(y))}${cell('Z', mm(z))}${full ? cell('Rx', deg(rx)) + cell('Ry', deg(ry)) + cell('Rz', deg(rz)) : ''}</div>
+    <span class="dz-status" data-state="${text === 'Completo' ? 'ok' : 'wait'}"><span><span></span>
+    <small>Error estimado: ${mm(r.error_mm)}${r.error_deg === null ? '' : ` y ${deg(r.error_deg)}, sin contar lo que falle la vista al centrar`}</small></span></span>`
+  box.querySelector('.dz-status span span').textContent = text
 }
 function draw() {
   if (!state) return
-  status('robot', 'Robot', state.robot); status('camera', 'Cámara', state.camera)
-  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode))
-  const mine = state.points.filter(p => p.mode === mode), r = state.results[mode]
-  const ready = state.robot.connected && (mode === 'touch' || state.camera.connected)
-  $('save').disabled = working || !ready
-  if ($('help').dataset.mode !== mode) {
-    $('help').dataset.mode = mode
-    $('help').innerHTML = HELP[mode] + '<div class="dz-panel"><span class="muted">Siguiente punto</span><p class="heading" id="next"></p></div>'
-  }
-  $('next').textContent = GUIDE[mode][mine.length] ?? 'Uno más, desde un ángulo que no hayas usado'
-  $('count').textContent = `${mine.length} de ${GOAL[mode]} puntos`
-  const errors = Object.values(r?.point_errors ?? {}).sort((a, b) => a - b), middle = errors[errors.length >> 1]
-  $('points').replaceChildren(...mine.map((p, i) => {
-    const li = document.createElement('li'), e = r?.point_errors?.[p.id]
-    li.style = '--cols:44px minmax(0,1fr) 150px 110px'
-    li.innerHTML = '<span class="data"></span><span class="data cut"></span><span></span><div class="do"><button type="button" class="dz-btn dz-btn--ghost dz-btn--sm">Quitar</button></div>'
+  $('robot').dataset.state = state.robot.connected ? 'ok' : state.robot.error ? 'fail' : 'wait'
+  $('robot').firstElementChild.textContent = state.robot.connected ? 'Robot listo' : 'Robot sin conectar'
+  $('connect').hidden = state.robot.connected; $('connect').disabled = working
+  document.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind))
+  const step = STEPS[kind], n = of(kind).length
+  $('help').textContent = step.help
+  $('next').textContent = n < step.goal ? `${n + 1} de ${step.goal}: ${step.guide[n]}` : 'Este paso ya está. Puedes agregar más para mejorar'
+  $('save').disabled = working || !state.robot.connected
+  if (document.activeElement !== $('gap')) $('gap').value = state.gap
+  const all = state.result.point_errors ?? {}, errors = Object.values(all).sort((a, b) => a - b), middle = errors[errors.length >> 1]
+  $('empty').hidden = state.points.length > 0
+  $('points').replaceChildren(...state.points.map((p, i) => {
+    const li = document.createElement('li'), e = all[p.id]
+    li.style = '--cols:32px 100px minmax(0,1fr) 110px'
+    li.innerHTML = '<span class="data"></span><b></b><span></span><div class="do"><button type="button" class="dz-btn dz-btn--ghost dz-btn--sm">Quitar</button></div>'
     li.children[0].textContent = i + 1
-    li.children[1].textContent = p.pose.slice(0, 3).map(v => v.toFixed(0)).join('  ')
+    li.children[1].textContent = STEPS[p.kind].name
     if (e !== undefined) {
-      const worst = e === errors.at(-1) && e > 2.5 * middle
-      li.children[2].textContent = worst ? 'No cuadra: quítalo' : `Desvío ${e.toFixed(1)} ${r.unit}`
+      const worst = errors.length > 4 && e === errors.at(-1) && e > 2 * middle
+      li.children[2].textContent = worst ? `No cuadra: ${mm(e)}` : `Desvío ${mm(e)}`
       li.children[2].className = worst ? 'worst' : 'muted'
     }
     li.querySelector('button').disabled = working
     li.querySelector('button').onclick = () => act('Quitando el punto.', () => send('/api/delete', { id: p.id }), 'Punto quitado.')
     return li
   }))
-  $('photo').hidden = mode !== 'pattern' || !state.photo
-  const src = `/last.jpg?${state.photo}`
-  if (state.photo && $('photo').getAttribute('src') !== src) $('photo').src = src
   $('restart').disabled = working || !state.points.length
-  drawResult(r, mine.length)
+  drawResult(state.result)
 }
-let drawn = ''
 async function refresh() {
   try {
     state = await (await fetch('/api/state')).json()
-    const key = JSON.stringify([{ ...state, robot: { ...state.robot, pose: 0 } }, mode, working])
+    const key = JSON.stringify([state, kind, working])
     if (key !== drawn) { drawn = key; draw() }
   } catch { notice('El programa de calibración se cerró. Ábrelo de nuevo: los puntos están guardados.', 'fail') }
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; notice(''); draw() })
+document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; notice(''); draw() })
 $('save').onclick = save
-$('connect-robot').onclick = () => act('Conectando con el robot.', () => send('/api/connect', { what: 'robot' }), 'Robot conectado. Esta página solo lee su posición.')
-$('connect-camera').onclick = () => act('Conectando con la cámara.', () => send('/api/connect', { what: 'camera' }), 'Cámara conectada y con los ajustes de grabación.')
+$('gap').onchange = e => {
+  const gap = Number(e.target.value)
+  act('Guardando la separación.', () => send('/api/gap', { gap }), 'Separación guardada.')
+}
+$('connect').onclick = () => act('Conectando con el robot.', () => send('/api/connect'), 'Robot conectado. Esta página solo lee su posición.')
 $('restart').onclick = () => confirm('¿Empezar de nuevo? Los puntos actuales se guardan aparte.') &&
   act('Apartando los puntos.', () => send('/api/restart'), 'Listo para empezar.')
 refresh(); setInterval(() => { if (!working) refresh() }, 1000)
