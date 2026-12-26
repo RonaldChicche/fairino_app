@@ -41,7 +41,7 @@ Para un video vertical 9:16 a 1080 px de ancho, el recorte necesita al menos 108
 | Compensación EV (id 118) | −2 a +2, pasos de 0,5 | Parcial | −1, 0 y +1 casi no cambiaron nada. La cámara venía en −0,5 sin saberlo, así que esas tomas no son fiables |
 | Balance de blancos (id 115) | Auto, Native, 2300 K a 6500 K | Parcial | Auto marcó entre 4100 K y 4900 K. A 5500 K salió naranja |
 | ISO mínimo (id 102) | 100 a 6400 | Parcial | Probé 400 y 1600 creyendo que era el máximo. Sin efecto visible |
-| ISO máximo (id 13) | 100 a 6400 | Sin confirmar | Hoy en 1600, que coincide con el ISO fijo de todos los clips |
+| ISO máximo (id 13) | 100 a 6400 | Probado | Es el tope real. A 120 fps con poca luz, 3200 y 6400 aclaran un poco y no recuperan detalle en la cara |
 | Obturador (id 145) | Auto, 1/24 a 1/3840 | Sin confirmar | Sin probar |
 | Compresión (id 106) | HEVC, H.264 + HEVC | Parcial | HEVC en todos los clips |
 | Tasa de bits (id 160) | Alta, Estándar | Sin confirmar | Hoy en Estándar. Por la API del SDK no se pudo cambiar |
@@ -87,6 +87,21 @@ Para un video vertical 9:16 a 1080 px de ancho, el recorte necesita al menos 108
 | `overlay`, `drawtext`, `xfade`, `concat` | No probado | Esperan el formato de plantilla (C5) |
 | `amix`, `afade`, `loudnorm` | No probado | Esperan la música base (D20) |
 | Telemetría de la cámara (ISO, obturador, balance) | Probado | `calidad.py` ya la lee; base para recomendar ajustes si la escena es oscura |
+
+## Ronda del 2026-12-26: la sala del robot, con poca luz
+
+Clips de 2 s con el brazo quieto. A 4K 120 fps la cámara queda en su tope (ISO 1600, 1/121) y aun así la imagen sale oscura.
+
+| Formato | Nitidez | ISO | Obturador | Señal/ruido en la pared |
+|---|---|---|---|---|
+| 4K 120 | Baja | 1600 | 1/121 | 76 |
+| 4K 120 | Media | 1600 | 1/121 | 63 |
+| 4K 120 | Media | 3200 | 1/121 | 66 |
+| **5.3K 60** | **Baja** | 1589 | 1/61 | **112** |
+| 5.3K 60 | Media | 1455 | 1/61 | 134 |
+| 5.3K 30 | Media | 961 | 1/40 | 69 |
+
+A la vista, 5.3K a 60 con nitidez baja es el de más detalle: se leen letras que en 4K a 120 son una mancha. El costo es la cámara lenta: 2 veces en lugar de 4. A 6500 K la imagen salió verdosa. `hqdn3d` a 2:2:6:6, a la mitad o apagado se ven casi igual: la pérdida no es del render. D19 sigue en 4K a 120; `route-test` deja elegir para comparar.
 
 ## Candidatos para la siguiente ronda
 

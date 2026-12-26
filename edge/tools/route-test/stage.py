@@ -15,6 +15,7 @@ import person_routes
 from motion import travel_problem
 from routes import flange_to_camera_point
 
+from edge.camera.gopro import CAPTURE, CAPTURE_5K
 from edge.robot.monitor import Link
 from edge.robot.protocol import Param, Primitive, RunFailed
 from edge.session.machine import SessionManager
@@ -25,6 +26,8 @@ STOP_TEST = "prueba-detener"
 # Se pide parar por ángulo y no por tiempo: así la prueba sirve a cualquier velocidad del robot.
 STOP_TEST_AT_DEG = 5
 STOP_TEST_LIMIT_S = 0.8
+# Formato de la cámara -> (ajustes, cuántas veces se puede ralentizar sin inventar cuadros).
+FORMATS = {"5k60": (CAPTURE_5K, 2), "4k120": (CAPTURE, 4)}
 MODES = {"start": 1, "record": 2, "home": 3}
 COUNTDOWN_S = 5
 CAMERA_LEAD_S = 3
@@ -186,17 +189,20 @@ class Stage:
             await self._travel("to_home", route, *person_routes.NOMINAL.values(), person_routes.read_home())
             self.message = "El brazo está en reposo."
 
-    async def go(self, route: str, distance: float, height: float, speed: float) -> None:
+    async def go(self, route: str, distance: float, height: float, speed: float, video: str) -> None:
         self._begin()
+        if video not in FORMATS:
+            raise Problem("No conozco ese formato de video.")
         if not 1 <= speed <= person_lua.SPEED_MAX:
             raise Problem(f"La velocidad va de 1 a {person_lua.SPEED_MAX} %.")
         info = self._plan(route, distance, height)
         if person_routes.turn(self._joints, info["start"]) >= AT_DEG:
             raise Problem("El brazo no está en la posición inicial de esta ruta.")
         async with self._busy:
-            await self._check_camera()
             if self.saving:
                 raise Problem("Espera a que termine el video de la toma anterior.")
+            self._camera.capture, slow = FORMATS[video]
+            await self._check_camera()
             take = None
             try:
                 await self._camera.open()
@@ -208,6 +214,7 @@ class Stage:
                     await self._camera.close()
             # El video se prepara aparte: el brazo queda libre para volver al reposo.
             if take:
+                take.update(video=video, slow=slow)
                 self._saving = asyncio.create_task(self._save(take))
 
     @property
@@ -221,7 +228,7 @@ class Stage:
             finally:
                 await self._camera.close()
             take["raw_mb"] = round((take["folder"] / "raw.mp4").stat().st_size / 1e6)
-            take["faster"] = await self._renderer(take["folder"], take.get("cut"))
+            take["faster"] = await self._renderer(take["folder"], take.get("cut"), take["slow"])
             (take["folder"] / "take.json").write_text(json.dumps({k: v for k, v in take.items() if k != "folder"}))
             self.takes.insert(0, take)
         except Exception as exc:
@@ -358,11 +365,12 @@ class _Arm:
     async def _watch(self, track: list) -> None:
         while True:
             try:
+                asked = time.monotonic()
                 joints = await self._stage._robot._stable("jt_cur_pos")
-                track.append((time.monotonic(), joints))
+                track.append(((asked + time.monotonic()) / 2, joints))
             except RuntimeError:
                 pass
-            await asyncio.sleep(0.03)
+            await asyncio.sleep(0.005)
 
     def _measure(self, track: list) -> None:
         lens = [(t, flange_to_camera_point(kin.forward(j), person_routes.CAMERA_TCP)[0]) for t, j in track]

@@ -28,6 +28,9 @@ CAPTURE = {
     13: (1, "ISO máximo 1600"),
 }
 
+# Más detalle y menos grano con poca luz que 4K a 120 fps (medido el 2026-12-26), pero solo alcanza para cámara lenta de 2 veces.
+CAPTURE_5K = {**CAPTURE, 2: (100, "resolución 5.3K"), 3: (5, "60 fps")}
+
 
 class CameraError(Exception):
     pass
@@ -47,6 +50,7 @@ class GoProCamera:
         self._serial, self._stop_timeout = serial, stop_timeout
         self._ip = f"172.2{serial[0]}.1{serial[1:]}.51"
         self._gopro = WiredGoPro(serial=serial)
+        self.capture = CAPTURE
 
     async def open(self) -> None:
         await self._gopro.open()
@@ -70,7 +74,7 @@ class GoProCamera:
     def _wrong_settings(self) -> list[str]:
         state = self._get_json("/gopro/camera/state")
         wrong = [] if state["status"].get("96") == VIDEO_GROUP else ["modo video"]
-        return wrong + [name for key, (option, name) in CAPTURE.items() if state["settings"].get(str(key)) != option]
+        return wrong + [name for key, (option, name) in self.capture.items() if state["settings"].get(str(key)) != option]
 
     def _prepare(self) -> None:
         # Dos vueltas: la cámara rechaza un ajuste mientras otro todavía es incompatible, como 120 fps en 5.3K.
@@ -78,7 +82,7 @@ class GoProCamera:
             if not self._wrong_settings():
                 return
             self._try_get(f"/gopro/camera/presets/set_group?id={VIDEO_GROUP}")
-            for key, (option, _name) in CAPTURE.items():
+            for key, (option, _name) in self.capture.items():
                 self._try_get(f"/gopro/camera/setting?setting={key}&option={option}")
         if wrong := self._wrong_settings():
             raise CameraError("la cámara no aceptó: " + ", ".join(wrong))
