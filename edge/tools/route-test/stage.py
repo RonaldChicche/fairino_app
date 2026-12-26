@@ -22,7 +22,8 @@ from edge.session.states import State
 
 DATA = HERE.parents[1] / "data" / "route-test"
 STOP_TEST = "prueba-detener"
-STOP_TEST_WAIT_S = 2.5
+# Se pide parar por ángulo y no por tiempo: así la prueba sirve a cualquier velocidad del robot.
+STOP_TEST_AT_DEG = 5
 STOP_TEST_LIMIT_S = 0.8
 MODES = {"start": 1, "record": 2, "home": 3}
 COUNTDOWN_S = 5
@@ -147,13 +148,11 @@ class Stage:
                 await self._robot.set_mode(True)
                 self.phase = "testing"
                 run = asyncio.create_task(self.run_arm(str(uuid.uuid4()), STOP_TEST, {"turn": turn}))
-                moving_since = asked = None
+                asked = None
                 while not run.done():
                     now, joints = time.monotonic(), await self._robot._stable("jt_cur_pos")
                     track.append((now, joints[5]))
-                    if moving_since is None and person_routes.turn(joints, start) > 0.3:
-                        moving_since = now
-                    if asked is None and moving_since and now - moving_since > STOP_TEST_WAIT_S:
+                    if asked is None and person_routes.turn(joints, start) > STOP_TEST_AT_DEG:
                         await self.stop()
                         asked = time.monotonic()
                 await asyncio.gather(run, return_exceptions=True)
@@ -165,6 +164,8 @@ class Stage:
             settled = next(t for t, angle in track if all(abs(a - final) < 0.03 for u, a in track if u >= t)) - asked
             left = abs(turn) - abs(final - start[5])
             print(f"prueba de Detener: quieto {settled:.2f} s después, a {left:.1f}° de terminar", flush=True)
+            if settled < 0:
+                raise Problem("La prueba no sirvió: la muñeca terminó de girar antes de pedirle que parara.")
             if settled > STOP_TEST_LIMIT_S or left < 1:
                 raise Problem("Detener no frenó el brazo. No lo muevas desde aquí.")
             self.stop_works = True

@@ -27,8 +27,8 @@ from routes import flange_to_camera_point, rotation_to_fairino_rpy
 STATUS = {-1: "el brazo no alcanza un punto de la ruta", -2: "la cámara no confirmó a tiempo que graba",
           -3: "la herramienta activa del robot no es la de la cámara", -4: "la orden llegó incompleta o fuera de rango"}
 SPEED_MAX = 60
-# Velocidad real, con el límite general del robot al 100 %: unos 12°/s y la cámara por debajo de 250 mm/s (D60 pide despacio).
-TRAVEL_SPEED = 15
+# Velocidad real, con el límite general del robot al 100 %: unos 14°/s y la cámara por debajo de 250 mm/s (D60 pide despacio).
+TRAVEL_SPEED = 8
 ACC = 20
 # Tiempo medio por tramo de la spline, el del manual. A 30 % mandó la velocidad, no este valor; falta ver si pone un mínimo.
 SPLINE_MS = 2000
