@@ -16,12 +16,14 @@ import math
 from pathlib import Path
 
 import kinematics as kin
-from routes import _add, _norm, aim_errors, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec
+from routes import RelativeWaypoint, _add, _norm, aim_errors, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec
 
 ROUTES_DIR = Path(__file__).resolve().parent / "routes"
 
+# Herramienta `camara` del controlador: debe tener estos mismos valores, y el Lua lo comprueba antes de mover.
 # Posición medida con tcp-calibration (B3). Giro de -90°: el soporte, abajo de la imagen, mira hacia +X de la brida.
 # Los 8° son de una foto de perfil (unos 7°) y del punto 7 de la calibración (10° ± 5°): la cámara mira algo más arriba que la brida.
+CAMERA_TOOL = 2
 CAMERA_TCP = [-17.9, 18.7, 94.7, 8.0, 0.0, -90.0]
 # Postura de reposo, desde la que se acerca al primer punto. Es la del brazo tras calibrar.
 REST_JOINTS = [0.35, -83.6, 136.35, -191.41, -87.13, 92.29]
@@ -63,7 +65,7 @@ def build_spec(name, shape, args):
         "subject_height": args.person_height,
         "aim_z_offset": AIM_Z_OFFSET,
         "robot": {"mount_z": args.mount_z, "reach_mm": 1400},
-        "camera": {"fov_h_deg": FOV_H_DEG, "tcp": CAMERA_TCP},
+        "camera": {"fov_h_deg": FOV_H_DEG, "tool": CAMERA_TOOL, "tcp": CAMERA_TCP},
         "motion": {"speed": 10, "acc": 20, "blend_mm": 10, "camera_timeout_s": 30},
         "seed_joints": None,
         "waypoints": waypoints,
@@ -97,10 +99,11 @@ def plan(spec):
     """Pone en el spec la mejor postura de partida y devuelve el resumen de la ruta. Falla si ninguna sirve."""
     target = tuple(spec["target"])
     tcp = camera_tcp(spec["camera"])
-    waypoints = [(*_add(target, wp.offset), *wp.rpy) for wp in camera_to_flange(route_from_spec(spec), tcp)]
-    poses = [waypoints[0]]
-    for a, b in zip(waypoints, waypoints[1:]):
-        poses.extend(interpolate_pose(a, b, k / SAMPLES) for k in range(1, SAMPLES + 1))
+    camera = [(*_add(target, wp.offset), *wp.rpy) for wp in route_from_spec(spec)]
+    path = [camera[0]]
+    for a, b in zip(camera, camera[1:]):
+        path.extend(interpolate_pose(a, b, k / SAMPLES) for k in range(1, SAMPLES + 1))
+    poses = [(*wp.offset, *wp.rpy) for wp in camera_to_flange([RelativeWaypoint(p[:3], p[3:]) for p in path], tcp)]
 
     outcomes = [(seed, follow(poses, seed)) for seed in kin.inverse(poses[0])]
     valid = [(seed, o) for seed, o in outcomes if not isinstance(o, str)]

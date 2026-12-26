@@ -76,7 +76,8 @@ def main():
     spec = json.loads(args.spec.read_text(encoding="utf-8"))
     target = tuple(float(v) for v in spec["target"])
     camera_route = route_from_spec(spec)
-    flange_route = camera_to_flange(camera_route, camera_tcp(spec["camera"]))
+    tool = spec["camera"].get("tool", 0)
+    flange_route = camera_route if tool else camera_to_flange(camera_route, camera_tcp(spec["camera"]))
     waypoints = [(*_add(target, wp.offset), *wp.rpy) for wp in flange_route]
     poses = [waypoints[0]]
     for a, b in zip(waypoints, waypoints[1:]):
@@ -89,6 +90,10 @@ def main():
         print("ERROR: no hay conexión con el controlador", file=sys.stderr)
         return 1
     try:
+        error, active = robot.GetActualTCPNum()
+        if error != 0 or active != tool:
+            print(f"ERROR: la ruta usa la herramienta {tool} y la activa es {active} ({error})", file=sys.stderr)
+            return 1
         error, raw_limits = robot.GetJointSoftLimitDeg()
         if error != 0 or len(raw_limits) != 12:
             print(f"ERROR: no se pudieron leer los límites articulares ({error})", file=sys.stderr)

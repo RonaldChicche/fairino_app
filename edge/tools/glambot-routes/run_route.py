@@ -28,7 +28,7 @@ from routes import _add, aim_errors, camera_to_flange, crane_route  # noqa: E402
 PROGRAM_DIRS = ("/fruser/", "/usr/local/etc/controller/lua/")
 UPLOAD_ATTEMPTS = 4
 STATUS = {0: "iniciado", 1: "esperando cámara", 2: "moviendo", 3: "terminado",
-          -1: "punto inalcanzable", -2: "la cámara no confirmó a tiempo", -3: "la herramienta activa no es la 0"}
+          -1: "punto inalcanzable", -2: "la cámara no confirmó a tiempo", -3: "la herramienta activa no es la de la ruta"}
 VAR_TARGET, VAR_TAKE, VAR_CAMERA, VAR_STATUS, VAR_TAKE_ECHO = (1, 2, 3), 4, 5, 6, 7
 STILL_SECONDS = 1.0
 ROUTE_START_TOL_MM = 1.0

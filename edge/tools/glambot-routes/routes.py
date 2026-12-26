@@ -472,9 +472,10 @@ def lua_from_spec(spec, report=None):
                          "contra el controlador: ese es el paso que valida que la ruta es alcanzable")
     route = route_from_spec(spec)
     motion = spec["motion"]
-    flange = camera_to_flange(route, camera_tcp(spec["camera"]))
-    lua = render_lua(flange, seed, motion["speed"], motion["acc"], motion["blend_mm"],
-                     motion.get("camera_timeout_s", 30))
+    tcp, tool = camera_tcp(spec["camera"]), spec["camera"].get("tool", 0)
+    poses, tcp = (route, tcp) if tool else (camera_to_flange(route, tcp), 0.0)
+    lua = render_lua(poses, seed, motion["speed"], motion["acc"], motion["blend_mm"],
+                     motion.get("camera_timeout_s", 30), tool, tcp)
     return lua, len(route)
 
 
@@ -483,10 +484,10 @@ def lua_from_spec(spec, report=None):
 #   PC → robot: s_var_1..3 = objetivo x, y, z [mm, base] · s_var_4 = ID de toma
 #               s_var_5 = cámara grabando: el PC escribe aquí el ID de toma cuando la cámara lo confirma
 #   robot → PC: s_var_6 = estado (0 iniciado · 1 esperando cámara · 2 moviendo · 3 terminado
-#               -1 punto inalcanzable · -2 la cámara no confirmó a tiempo · -3 la herramienta activa no es la 0)
+#               -1 punto inalcanzable · -2 la cámara no confirmó a tiempo · -3 la herramienta activa no es la de la ruta)
 #               s_var_7 = ID aceptado
-# La cinemática del controlador usa la herramienta activa, pero ROUTE son poses de la brida: con otra herramienta
-# los ángulos no corresponden a la pose. Se detecta comparando la brida en la postura cero.
+# La cinemática del controlador usa la herramienta activa: con otra, o con la misma mal medida, los ángulos no
+# corresponden a las poses de ROUTE. Se detecta comparando la pose de SEED con la que da el TCP de la ruta.
 # El robot no se mueve hasta que s_var_5 coincide con el ID de toma (regla dura de CLAUDE.md).
 # GetForwardKin devuelve nil en la pasada de validación que hace el controlador al subir el script:
 # ahí el programa tiene que terminar sin mover nada.
@@ -494,22 +495,30 @@ LUA_TEMPLATE = """local ROUTE = {{
 {route_rows}
 }}
 local SEED = {{{seed}}}
-local TOOL = 0
+local TOOL = {tool}
 local USER = 0
 local SPEED = {speed}
 local ACC = {acc}
 local BLEND_R = {blend}
 local CAMERA_TIMEOUT_TICKS = {camera_ticks}
 
-local fx, fy, fz = GetForwardKin(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-if fz == nil then
+local x, y, z, rx, ry, rz = GetForwardKin({seed})
+if rz == nil then
   return
 end
 
 SetSysVarValue(s_var_6, 0)
-if math.abs(fx - ({flange_x})) + math.abs(fy - ({flange_y})) + math.abs(fz - ({flange_z})) > 1 then
-  SetSysVarValue(s_var_6, -3)
-  return
+local EXPECTED = {{{expected}}}
+local actual = {{x, y, z, rx, ry, rz}}
+for i = 1, 6 do
+  local gap = math.abs(actual[i] - EXPECTED[i])
+  if i > 3 then
+    gap = math.min(gap, math.abs(gap - 360))
+  end
+  if gap > 1 then
+    SetSysVarValue(s_var_6, -3)
+    return
+  end
 end
 local tx = GetSysVarValue(s_var_1)
 local ty = GetSysVarValue(s_var_2)
@@ -561,13 +570,15 @@ SetSysVarValue(s_var_6, 3)
 """
 
 
-def render_lua(flange_route, seed_joints, speed, acc, blend_mm, camera_timeout_s):
-    rows = ",\n".join("  {" + ", ".join(f"{v:.4f}" for v in (*wp.offset, *wp.rpy)) + "}" for wp in flange_route)
-    flange_x, flange_y, flange_z = (round(v, 1) for v in load_kinematics().forward([0.0] * 6)[:3])
+def render_lua(route, seed_joints, speed, acc, blend_mm, camera_timeout_s, tool=0, tcp=0.0):
+    """`route` son poses de la herramienta `tool` del controlador, que debe tener el TCP `tcp`."""
+    position, rotation = flange_to_camera_point(load_kinematics().forward(seed_joints), tcp)
+    rows = ",\n".join("  {" + ", ".join(f"{v:.4f}" for v in (*wp.offset, *wp.rpy)) + "}" for wp in route)
     return LUA_TEMPLATE.format(
-        flange_x=flange_x, flange_y=flange_y, flange_z=flange_z,
         route_rows=rows,
         seed=", ".join(f"{v:.4f}" for v in seed_joints),
+        expected=", ".join(f"{v:.3f}" for v in (*position, *rotation_to_fairino_rpy(rotation))),
+        tool=tool,
         speed=speed,
         acc=acc,
         blend=blend_mm,
