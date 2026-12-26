@@ -1,7 +1,7 @@
 """Piezas comunes de las pantallas del evento: dibujos, iconos y la envoltura .dc.html."""
 import re, json
 from pathlib import Path
-HERE=Path(__file__).resolve().parent; SISTEMA=HERE.parent.parent/'datzon-eventos/project'
+HERE=Path(__file__).resolve().parent
 DS='ds/datzon-eventos'
 ISO='M60.5 55C64.6421 55 68 58.3579 68 62.5C68 66.6421 64.6421 70 60.5 70C57.2347 70 54.4585 67.9127 53.4287 65H30V90H70V120H30C13.4315 120 0 106.569 0 90V60H53.4287C54.4585 57.0873 57.2347 55 60.5 55ZM120 120H80V90H90V65H120V120ZM90 0C106.569 0 120 13.4315 120 30V60H90V30H50V0H90ZM40 30H30V55H0V0H40V30Z'
 def iso(size,fill='var(--lime-text)',extra=''): return f'<svg width="{size}" height="{size}" viewBox="0 0 120 120" aria-hidden="true" style="flex:none{extra}"><path d="{ISO}" style="fill:{fill}"></path></svg>'

@@ -16,7 +16,8 @@ Proyecto Astro en AWS Amplify (D39): panel de administración y de monitoreo, p�
 - Componentes interactivos solo donde hacen falta. La página del invitado es casi estática y cacheable.
 - El navegador nunca habla con la base: las credenciales solo existen en el servidor.
 - El video no pasa por la web: el edge sube el crudo a S3 con un permiso temporal que da la API, Lambda lo renderiza (D40) y CloudFront lo entrega. La web guarda solo su ubicación.
-- El panel de monitoreo solo muestra (D43): ningún endpoint puede mover el brazo.
+- El panel de monitoreo solo muestra (D43): ningún endpoint puede mover el brazo. El servidor lee el último estado de cada equipo de AWS IoT Core (D58); el navegador nunca se conecta al broker.
+- Las pantallas usan los estilos de `public/design/`, copia generada de `design/` (D54): no se edita aquí. Las reglas están en `design/DESIGN.md`.
 
 ## Pruebas
 

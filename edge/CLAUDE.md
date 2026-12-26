@@ -16,6 +16,7 @@ Servicio Python que corre junto al robot. Orquesta cada toma sin depender de int
 - `session/` es el núcleo: la máquina de estados, el candado y los puertos que necesita (robot, cámara, render, subida).
 - `robot/` y `camera/` son adaptadores de esos puertos, cada uno con su versión falsa. `session/` no importa de ellos.
 - `robot/` y `camera/` conservan su falso porque tienen estado y servirán para desarrollar sin hardware. Todo cambio en su puerto o adaptador actualiza el falso en el mismo cambio, y el falso reproduce los fallos que importan: la cámara que no confirma y el robot que falla a mitad. Los puertos simples (`render/` y otros) no exigen falso: basta un mock en la prueba, y se crea un falso solo si hay estado o se reutiliza.
+- `server/` usa los estilos de `static/design/`, copia generada de `design/` (D54): no se edita aquí. Las reglas están en `design/DESIGN.md`.
 - `app.py` conecta los adaptadores con el núcleo. Es el único lugar que conoce a todos.
 - Todo lo que dependa de internet pasa por `uploader/`. El camino de la toma nunca espera a la nube.
 
@@ -27,6 +28,7 @@ Servicio Python que corre junto al robot. Orquesta cada toma sin depender de int
 - Si el controlador se actualiza, cambia la versión fijada en `get_sdk.sh` y `get_sdk.ps1` en el mismo cambio y revisa las llamadas de `robot/`.
 - Para saber qué versión hay instalada usa `GetSDKVersion()`, no `vendor/fairino/README.txt`: es un historial de cambios cuyas primeras líneas son de versiones viejas.
 - Una sola conexión al controlador por vez. Varias seguidas coincidieron con la caída de sus servicios (`tools/glambot-routes/NOTAS.md`). El vigilante (D43) lee el estado por la conexión que ya usa la toma.
+- El vigilante publica por AWS IoT Core con el certificado del equipo y no se suscribe a nada (D58). Quita cualquier correo antes de enviar un registro.
 
 ## Pruebas
 

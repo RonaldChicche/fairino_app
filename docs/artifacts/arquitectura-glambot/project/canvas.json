@@ -135,7 +135,7 @@
       "x": 2256,
       "y": 1124,
       "w": 1440,
-      "h": 1160,
+      "h": 1240,
       "title": "Cambios y costos",
       "page": "page-aws"
     },
@@ -151,7 +151,7 @@
       "x": 2256,
       "y": 5632,
       "w": 1440,
-      "h": 1104,
+      "h": 1128,
       "title": "Qué se vigila",
       "page": "page-aws"
     },
@@ -183,7 +183,7 @@
       "x": 2256,
       "y": 2668,
       "w": 1440,
-      "h": 740,
+      "h": 784,
       "title": "Contrato edge y nube",
       "page": "page-aws"
     },
@@ -210,22 +210,6 @@
       "h": 712,
       "title": "Mapa de pantallas",
       "page": "page-aws"
-    },
-    "Patrones_Estilo.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 1440,
-      "h": 1248,
-      "title": "Estilo y patrones",
-      "page": "page-patrones"
-    },
-    "Patrones_Resiliencia.dc.html": {
-      "x": 1520,
-      "y": 0,
-      "w": 1440,
-      "h": 1212,
-      "title": "Resiliencia",
-      "page": "page-patrones"
     },
     "Datos_Modelo.dc.html": {
       "x": 0,
@@ -271,7 +255,7 @@
       "x": 1520,
       "y": 3418,
       "w": 1440,
-      "h": 1352,
+      "h": 1326,
       "title": "Columnas: equipos, correos y telemetría",
       "page": "page-datos"
     },
@@ -298,6 +282,22 @@
       "h": 900,
       "title": "Quién accede a qué",
       "page": "page-datos"
+    },
+    "Patrones_Estilo.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1248,
+      "title": "Estilo y patrones",
+      "page": "page-patrones"
+    },
+    "Patrones_Resiliencia.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1212,
+      "title": "Resiliencia",
+      "page": "page-patrones"
     },
     "Operador.dc.html": {
       "x": 0,
@@ -672,8 +672,6 @@
     "Brazo.dc.html",
     "Ruta.dc.html",
     "Toma.dc.html",
-    "Patrones_Estilo.dc.html",
-    "Patrones_Resiliencia.dc.html",
     "Datos_Modelo.dc.html",
     "Datos_Glosario.dc.html",
     "Datos_Columnas1.dc.html",
@@ -683,6 +681,8 @@
     "Datos_Uso.dc.html",
     "Datos_Limpieza.dc.html",
     "Datos_Acceso.dc.html",
+    "Patrones_Estilo.dc.html",
+    "Patrones_Resiliencia.dc.html",
     "Operador.dc.html",
     "Invitado.dc.html",
     "Panel.dc.html",
@@ -852,7 +852,7 @@
       "namespace": "datzon-eventos",
       "artifact": "https://claude.ai/artifact/LrersEkZ6VgjwJb97Y3c6M",
       "version": "1798227912-969d",
-      "copiedAt": "2026-12-25T19:58:09Z"
+      "copiedAt": "2026-12-26T15:45:39Z"
     }
   ]
 }

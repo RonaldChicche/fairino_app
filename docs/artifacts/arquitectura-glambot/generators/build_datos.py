@@ -199,8 +199,7 @@ S['edge_devices'] = ('Un equipo de captura: la computadora junto al robot (D41).
     ('id', 'uuid', 'PK', 'Identificador del equipo.', 'aa13c7e0…'),
     ('name', 'text', '', 'Nombre del equipo para reconocerlo.', 'laptop-pruebas'),
     ('api_token_hash', 'text', '', 'Huella del token con el que el edge se identifica ante la web. El token en sí no se guarda.', '5f4dcc3b…'),
-    ('last_seen_at', 'timestamptz', '', 'Última señal del vigilante. Si pasa 1 minuto durante un evento, la web avisa (D43).', '2026-11-14 21:12'),
-    ('last_status', 'jsonb', '', 'Último estado del robot, la GoPro, el disco y la cola que mandó el vigilante.', '{"robot": "ok"}'),
+    ('iot_thing_name', 'text', '', 'Nombre del equipo en AWS IoT Core. De ahí lee el panel su último estado: no se copia a la base (D58).', 'glambot-01'),
     ('is_active', 'bool', '', 'false: el token deja de funcionar.', 'true'),
 ])
 S['email_deliveries'] = ('Cada intento de enviar el enlace de un video. Nunca guarda la dirección de correo.', [
@@ -350,7 +349,7 @@ TERMS = [
     ('Código para compartir', 'sessions.share_code', 'El código aleatorio de la URL y del QR, por ejemplo /v/k3f9x2m7qa. Nunca es un contador ni se deriva de uno (regla 5).', 'El edge, al crear la toma, para mostrar el QR aunque no haya internet.', 'Columna de sessions.'),
     ('Ubicación en el bucket', 'video_bucket_key', 'El nombre del video final dentro de S3. La base guarda solo este nombre; el archivo vive en S3.', 'Lambda, al terminar el render.', 'S3 guarda el archivo; Postgres guarda el nombre.'),
     ('Retención', 'retention_days', 'Cuántos días se guarda cada toma desde que se grabó (D57): se define en un solo lugar. Al vencer se borra todo: videos, correos y tomas (D47).', 'Tú, en el panel de administración.', 'events y app_settings.'),
-    ('Señal de vida', 'last_seen_at', 'Aviso que manda el vigilante cada 15 segundos con el estado del equipo. Si se corta durante un evento, la web lo muestra y avisa por correo (D43).', 'El vigilante del edge.', 'edge_devices.'),
+    ('Señal de vida', 'shadow', 'Aviso que manda el vigilante cada 15 segundos con el estado del equipo (D43). Si el equipo se desconecta, AWS avisa por correo (D58).', 'El vigilante del edge.', 'AWS IoT Core, fuera de la base.'),
 ]
 cols = [(16, 200), (232, 480), (728, 250), (994, 302)]
 body = ''
@@ -465,7 +464,7 @@ save('Datos_Limpieza.dc.html', 'Limpieza diaria', 1440, H_LIMPIEZA, body,
 
 # ---------- 9. Acceso ----------
 ROWS = [
-    ('Edge', 'Un token propio por equipo, sobre HTTPS. Falta definir dónde lo guarda el equipo, sin .env (D42). En la base solo se guarda su huella (`edge_devices.api_token_hash`).', 'El evento, las plantillas activas y las rutas aprobadas que le tocan.', 'Sus sesiones, invitados, registros y estado, y las rutas del Studio. Sube el crudo a S3.', 'La API de la web, que le da un permiso temporal para S3. Nunca entra directo a la base.'),
+    ('Edge', 'Un token propio por equipo, sobre HTTPS. Falta definir dónde lo guarda el equipo, sin .env (D42). En la base solo se guarda su huella (`edge_devices.api_token_hash`).', 'El evento, las plantillas activas y las rutas aprobadas que le tocan.', 'Sus sesiones e invitados, y las rutas del Studio. Sube el crudo a S3. Publica su estado y sus registros.', 'La API de la web, que le da un permiso temporal para S3. El estado va por IoT Core, con un certificado que solo le deja publicar (D58). Nunca entra directo a la base.'),
     ('Operador (tablet)', 'En pruebas, ninguna (D34). Antes del primer evento, acceso propio: solo el operador lanza rutas (D45).', 'La copia local de eventos, rutas y plantillas.', 'El correo del invitado, la orden de Go, y corregir un correo para reenviar.', 'El panel del operador, servido por el edge.'),
     ('Administrador', 'Correo y contraseña, con el login de Amplify.', 'Todo: eventos, sesiones, invitados, envíos y videos.', 'Negocios, eventos, logos, plantillas, música y rutas; corrige correos y reenvía.', 'El panel de administración de la web.'),
     ('Invitado', 'Ninguna. Solo conoce el `share_code` de su enlace.', 'Una sola sesión, la suya: el video. Nada más.', 'Nada.', 'La página /v/{share_code}. El video sale de CloudFront.'),

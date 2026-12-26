@@ -50,7 +50,7 @@ body = heading(168, 'Estilo de arquitectura')
 cards = [
     '**Tres capas (D1)**\nEl controlador mueve el brazo, el edge orquesta cada toma y la nube sirve el video. Cada capa trabaja en su propia escala de tiempo.',
     '**Edge offline-first (regla 3, C3)**\nGrabar una toma es todo local. Los videos salen por una cola cuando hay internet, y el render se hace en AWS (D40).',
-    '**Un solo proyecto en la nube (D39)**\nLa web y la API van juntas en Astro, sobre Amplify. Sin microservicios ni broker de mensajes. Consultas periódicas, sin tiempo real (D14).',
+    '**Un solo proyecto en la nube (D39)**\nLa web y la API van juntas en Astro, sobre Amplify. Sin microservicios. El único broker es AWS IoT Core, y solo para el estado del edge (D58).',
     '**Orquestación, no eventos**\n`session/` le dice a la cámara y al robot qué hacer, paso a paso. Nada reacciona a eventos sueltos.',
 ]
 s, h = card_row(204, cards)

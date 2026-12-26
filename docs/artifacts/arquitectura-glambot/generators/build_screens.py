@@ -7,7 +7,8 @@ from pathlib import Path
 from screens_lib import page
 import screens_operador, screens_invitado, screens_admin
 
-SISTEMA=Path(__file__).resolve().parent.parent.parent/'datzon-eventos/project'
+sys.path.insert(0,str(Path(__file__).resolve().parents[4]/'design'))
+from sync import artifact_files
 DS='ds/datzon-eventos'
 VIVAS={'Operador':(screens_operador.HTML,1280,800),'Invitado':(screens_invitado.HTML,390,844),'Panel':(screens_admin.HTML,1440,900)}
 T,V,C,L=(1280,800),(820,1180),(390,844),(1440,900)
@@ -39,8 +40,9 @@ def estatico(comp,pant,extra,w,h,titulo):
     return page(titulo,w,h,f'<div style="width:{w}px;height:{h}px;overflow:hidden"><dc-import name="{comp}" pantalla="{pant}" alto="{h}px" quieta="{{{{ true }}}}" {extra} hint-size="{w}px,{h}px"></dc-import></div>',{},'class Component extends DCLogic {\n  renderVals() { return {}; }\n}')
 def main(out,version):
     for k,(html,w,h) in VIVAS.items(): (out/f'{k}.dc.html').write_text(html,encoding='utf-8')
-    for f in ['tokens.json','tokens.css','components/bundle.css',*(f'fonts/{x.name}' for x in (SISTEMA/'fonts').glob('*.woff2'))]:
-        t=out/DS/f; t.parent.mkdir(parents=True,exist_ok=True); shutil.copyfile(SISTEMA/f,t)
+    for f,origen in artifact_files().items():
+        if f in ('tokens.json','tokens.css','components/bundle.css') or f.endswith('.woff2'):
+            t=out/DS/f; t.parent.mkdir(parents=True,exist_ok=True); shutil.copyfile(origen,t)
     p=out/'canvas.json'; c=json.loads(p.read_text(encoding='utf-8')); pg='page-evento'
     if pg not in [x['id'] for x in c['pages']]: c['pages'].insert(1,{'id':pg,'name':'Pantallas del evento'})
     viejos=[k for k,b in c['boards'].items() if b.get('page')==pg]; previas={k:c['boards'].pop(k) for k in viejos}

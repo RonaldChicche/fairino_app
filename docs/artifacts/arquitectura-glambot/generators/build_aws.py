@@ -70,7 +70,7 @@ return {{}};
 </body>
 </html>
 ''',encoding='utf-8')
-PROP='<span style="display: inline-block; padding: 2px 10px; border: 1px solid #9bd0d4; border-radius: 12px; font-size: 13px; line-height: 18px; font-weight: 600; color: #0b6670; background: #e6f3f4">Decidido · Notion D39 a D53</span>'
+PROP='<span style="display: inline-block; padding: 2px 10px; border: 1px solid #9bd0d4; border-radius: 12px; font-size: 13px; line-height: 18px; font-weight: 600; color: #0b6670; background: #e6f3f4">Decidido · Notion D39 a D59</span>'
 
 # ---- tablero 1
 b=[]
@@ -124,7 +124,7 @@ b+=[card(88,408,160,112,'Tablet','[Navegador]','el operador elige ruta y anota e
  card(1904,1016,208,112,'Invitado','[Con su celular]','recibe el enlace y ve su video',**P),
  card(920,1264,216,96,'GitHub','[Actions + Terraform]','despliega sin claves guardadas',icon('github',36,'#181717')),
  card(1544,1264,216,96,'Namecheap','[Dominio]','glam.datzoncompany .com'.replace('company .com','company.com') if 0 else 'subdominio glam',icon('namecheap',36,'#DE3723'))]
-sup=[('eventbridge','EventBridge','borra todo al vencer el plazo'),('ssm','Parameter Store','claves, sin archivos .env'),('iam','IAM','permisos por persona y equipo'),('cloudwatch','CloudWatch','registros del edge y de AWS'),('budgets','Budgets','aviso si el gasto pasa de $10')]
+sup=[('eventbridge','EventBridge','borra todo al vencer el plazo'),('ssm','Parameter Store','claves, sin archivos .env'),('iam','IAM','permisos por persona y equipo'),('iot','IoT Core','estado del edge en vivo (D58)'),('cloudwatch','CloudWatch','registros del edge y de AWS'),('budgets','Budgets','aviso si el gasto pasa de $10')]
 b.append(cap(912,992,'Apoyo: sirven a todo lo demás','#7a4b00'))
 for i,(ic,t,d) in enumerate(sup):
     x=912+(i%2)*296; y=1020+(i//2)*52
@@ -137,7 +137,7 @@ b+=[f'<h1 style="position: absolute; margin: 0; left: 64px; top: 64px; font-size
  ph(1400,280,icon('aws',32),32), cap(1444,288,'Amazon Web Services · Virginia','#7a4b00'),
  ph(1400,352,icon('amplify',40),40), f'<div style="position: absolute; left: 1452px; top: 354px; width: 316px; font-size: 13px; line-height: 18px; color: #8a1f30"><b style="font-size: 15px">AWS Amplify</b><br>web, API y base de datos juntas</div>']
 G='#0b6670'
-b+=[lab(252,424,80,'wifi de<br>nuestro router',MUTED,'center'),lab(508,536,110,'1 · pide la toma',G),lab(252,572,80,'2 · graba',G,'center'),lab(252,676,80,'3 · mueve',G,'center'),
+b+=[lab(250,424,108,'wifi de<br>nuestro router',MUTED,'center'),lab(508,536,110,'1 · pide la toma',G),lab(252,572,80,'2 · graba',G,'center'),lab(252,676,80,'3 · mueve',G,'center'),
  lab(180,772,130,'corta el movimiento','#7a1f16'),lab(508,772,120,'4 · clip crudo',G),lab(508,964,130,'solo sin internet',G),
  lab(708,600,150,'registra tomas y correos;<br>baja rutas y plantillas<br>antes del evento'),
  lab(684,908,176,'5 · sube el crudo<br>por nuestro router',BLUE,'center'),
@@ -161,6 +161,7 @@ rows=[('Web, API y panel','Vercel','amplify','AWS Amplify','$0 en pruebas; $20 d
 ('Entregar los videos','Cloudflare R2','cloudfront','Amazon CloudFront','$0, hasta 1 TB al mes'),
 ('Correos','Resend','resend','Resend, igual que antes','$0 hasta 100 al día; $20 el mes de un evento mayor'),
 ('Limpieza diaria','Cron de Vercel','eventbridge','Amazon EventBridge','$0'),
+('Estado del edge','Un aviso a la web','iot','AWS IoT Core','Centavos: unos 2 000 mensajes por evento'),
 ('Claves','Archivo .env','ssm','AWS Parameter Store','$0'),
 ('Despliegue','Por definir','github','GitHub Actions y Terraform','$0'),
 ('Robot, cámara y operador','En el edge',None,'En el edge, igual que antes','Solo el internet móvil')]
@@ -186,9 +187,9 @@ body=f'''<div style="box-sizing: border-box; width: 1440px; padding: 64px; displ
 <p style="margin: 0; max-width: 900px; font-size: 16px; line-height: 24px; color: {MUTED}">La nube usa dos proveedores: AWS y Resend. Los costos son estimados con tomas de 4 segundos; una toma de 10 segundos cuesta unas 2.5 veces más de render.</p>{PROP}</div>
 {t}
 <div style="display: flex; flex-direction: column; gap: 16px"><h2 style="{H2}">Cómo lo montaríamos</h2><ol style="margin: 0; padding: 0; list-style: none; display: flex; gap: 16px">{st}</ol></div>
-<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1200px; font-size: 15px; line-height: 23px">Amplify no parece tener soporte de Terraform: se despliega con su propia herramienta. Su plan gratis puede pausar la web, así que se usa solo en pruebas (D42). Falta medir el render en Lambda de verdad y elegir la computadora del edge. Si se cae internet en el evento, el video se renderiza en el local y sube cuando vuelva.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1200px; font-size: 15px; line-height: 23px">Amplify no parece tener soporte de Terraform: se despliega con su propia herramienta. El estado de Terraform vive en un bucket de S3 privado y no guarda claves (D59). El plan gratis de Amplify puede pausar la web, así que se usa solo en pruebas (D42). Falta medir el render en Lambda de verdad y elegir la computadora del edge. Si se cae internet en el evento, el video se renderiza en el local y sube cuando vuelva.</p></div>
 </div>'''
-page('Aws_Cambios.dc.html','Qué cambia y cuánto cuesta',1440,1160,body,'.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n')
+page('Aws_Cambios.dc.html','Qué cambia y cuánto cuesta',1440,1240,body,'.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n')
 
 # ---- tablero 3: monitoreo
 n=0; b=[]
@@ -196,9 +197,9 @@ b+=[zone(64,216,608,784,'#e8eef3','1px solid #c5d0da',18),zone(872,216,936,784,'
 b+=[A('Del brazo al vigilante, estado del robot',[(248,520),(359,520)],TEAL),A('De la GoPro al vigilante, estado de la cámara',[(248,648),(359,648)],TEAL),
  A('Del vigilante al router, prueba de internet',[(360,776),(249,776)],TEAL),A('Del vigilante al registro local',[(496,480),(496,433)],TEAL),
  A('Del vigilante a la pantalla del operador',[(496,816),(496,863)],TEAL),A('De la pantalla del operador a la tablet',[(360,904),(249,904)],TEAL),
- A('Del registro local a la API, por lotes',[(632,392),(919,392)]),A('Del vigilante a la API, señal de vida',[(632,648),(919,648)]),
- A('De la API a la base de datos',[(1136,392),(1231,392)]),A('De la API a CloudWatch',[(1136,648),(1231,648)]),
- A('De la base de datos al panel de monitoreo',[(1448,392),(1543,392)]),A('De CloudWatch a los avisos',[(1448,648),(1543,648)]),
+ A('Del registro local a IoT Core, por lotes',[(632,392),(919,392)]),A('Del vigilante a IoT Core, señal de vida',[(632,648),(919,648)]),
+ A('De IoT Core al último estado',[(1136,392),(1231,392)]),A('De IoT Core a CloudWatch',[(1136,648),(1231,648)]),
+ A('Del último estado al panel de monitoreo',[(1448,392),(1543,392)]),A('De CloudWatch a los avisos',[(1448,648),(1543,648)]),
  A('De Lambda, S3 y CloudFront a CloudWatch',[(1340,808),(1340,705)]),
  A('Del administrador al panel de monitoreo',[(2008,464),(2008,392),(1761,392)]),A('De los avisos al administrador',[(1760,648),(2008,648),(2008,577)])]
 b+=[card(88,480,160,80,'Brazo FR10','[Cable de red]','posición y errores',**HW),card(88,608,160,80,'GoPro HERO10','[USB]','batería y espacio',**HW),
@@ -206,8 +207,8 @@ b+=[card(88,480,160,80,'Brazo FR10','[Cable de red]','posición y errores',**HW)
  card(360,352,272,80,'Registro local','[Archivo en el edge]','queda guardado aunque no haya internet',**ED),
  card(360,480,272,336,'Vigilante','[Python · monitor/, nuevo]','lee el robot por la conexión que ya usa la toma, sin abrir otra<br><br>prueba internet cada 10 s: 3 fallos seguidos significa «sin internet»<br><br>revisa también disco, temperatura y videos pendientes<br><br><b style="color: #0b6670">nunca frena una toma</b>',bd='2px solid #0e7c86'),
  card(360,864,272,80,'Pantalla del operador','[Python · server/]','verde, amarillo o rojo por pieza',**ED),
- card(920,336,216,368,'API','[Astro en Amplify]','recibe la señal y los registros con el token de cada equipo<br><br>rechaza todo lo que traiga un correo',icon('amplify',48)),
- card(1232,336,216,112,'Base de datos','[Postgres]','último estado de cada equipo',icon('postgresql',36,'#336791')),
+ card(920,336,216,368,'IoT Core','[Broker MQTT de AWS]','cada equipo entra con su certificado<br><br><b>solo recibe</b>: el equipo no acepta órdenes por aquí<br><br>nota solo si un equipo se desconecta',icon('iot',48)),
+ card(1232,336,216,112,'Último estado','[Shadow de IoT Core]','queda aunque el equipo se apague',icon('iot',48)),
  card(1544,336,216,112,'Panel de monitoreo','[Astro en Amplify]','estado en vivo, se actualiza cada 10 s',icon('amplify',48)),
  card(1232,592,216,112,'CloudWatch','','todos los registros en un solo lugar',icon('cloudwatch',48)),
  card(1544,592,216,112,'Avisos','[Alarmas + SNS]','correo cuando algo falla',icon('sns',48)),
@@ -215,19 +216,19 @@ b+=[card(88,480,160,80,'Brazo FR10','[Cable de red]','posición y errores',**HW)
  card(1904,464,208,112,'Administrador','[Desde cualquier lugar]','mira el panel y recibe avisos',**P),
  card(1544,808,240,128,'Desde lejos solo se mira','','nadie puede mover el brazo por internet: eso se hace junto al robot',bg='#fdecea',bd='1px solid #f0b8b2',fg='#7a1f16')]
 b+=[f'<h1 style="position: absolute; margin: 0; left: 64px; top: 64px; font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">Monitoreo del edge, del robot y de AWS</h1>',
- f'<div style="position: absolute; left: 64px; top: 112px; width: 1200px; font-size: 16px; line-height: 24px; color: {MUTED}">Un vigilante junto al robot revisa todo y avisa a la nube cada 15 segundos. Si la señal deja de llegar, la web sabe que el evento se quedó sin internet.</div>',
+ f'<div style="position: absolute; left: 64px; top: 112px; width: 1200px; font-size: 16px; line-height: 24px; color: {MUTED}">Un vigilante junto al robot revisa todo y avisa a la nube cada 15 segundos (D58). Si el equipo se desconecta, AWS lo nota y te avisa.</div>',
  f'<div style="position: absolute; left: 64px; top: 152px; width: 300px">{PROP}</div>',cap(88,236,'Zona del evento · en el local','#3d4b58'),cap(352,300,'Edge · computadora del evento','#0b6670'),
  ph(896,236,icon('aws',32),32),cap(940,244,'Amazon Web Services','#7a4b00'),
  lab(252,492,80,'estado',G,'center'),lab(252,620,80,'estado',G,'center'),lab(252,748,80,'prueba',G,'center'),lab(252,876,80,'muestra',G,'center'),
  lab(508,448,110,'guarda todo',G),lab(508,832,110,'actualiza',G),
- lab(684,348,176,'sube los registros;<br>lo pendiente, al volver',BLUE,'center'),lab(684,604,176,'señal de vida cada 15 s<br>con el estado del robot',BLUE,'center'),
+ lab(684,348,176,'registros sin correos;<br>lo pendiente, al volver',BLUE,'center'),lab(684,604,176,'señal de vida cada 15 s<br>con el estado del robot',BLUE,'center'),
  lab(1140,364,88,'actualiza',BLUE,'center'),lab(1140,620,88,'escribe',BLUE,'center'),lab(1452,364,88,'consulta',BLUE,'center'),lab(1452,620,88,'alarma',BLUE,'center'),
  lab(1352,748,160,'registros automáticos'),lab(1816,364,140,'abre el panel',BLUE,'center'),lab(1816,660,150,'recibe el correo',BLUE,'center')]
 page('Aws_Monitoreo.dc.html','Monitoreo del edge, del robot y de AWS',2176,1064,'\n'.join(b))
 
 # ---- tablero 4: que se vigila
 W=[17,40,18,25]
-rows=[('Internet','Si hay conexión, qué tan rápida es y desde cuándo falta','Tablet y panel','Más de 1 minuto sin señal durante un evento'),
+rows=[('Internet','Si hay conexión, qué tan rápida es y desde cuándo falta','Tablet y panel','Más de 1 minuto desconectado durante un evento'),
 ('Brazo FR10','Conexión, modo, programa, si se mueve, articulaciones, errores y paro de emergencia','Tablet y panel','Error, paro de emergencia o conexión perdida'),
 ('GoPro','Conexión, si graba, batería y espacio en la tarjeta','Tablet y panel','Batería o espacio bajos'),
 ('Computadora del evento','Disco, temperatura, memoria y si se reinició','Tablet y panel','Disco casi lleno'),
@@ -242,7 +243,7 @@ for r in rows: t+='<tr>'+cell('th scope="row"',0,r[0],False,'font-weight: 700; '
 t+='</tbody></table>'
 def cards(xs): return '<ol style="margin: 0; padding: 0; list-style: none; display: flex; gap: 16px">'+''.join(f'<li style="flex: 1 1 0; box-sizing: border-box; padding: 16px; background: #ffffff; border: 1px solid #c5d0da; border-radius: 12px; font-size: 15px; line-height: 21px"><b>{i+1}. {a}</b><br><span style="color: {MUTED}">{d}</span></li>' for i,(a,d) in enumerate(xs))+'</ol>'
 c1=cards([('Se corta','El vigilante falla 3 pruebas seguidas, unos 30 segundos. La tablet muestra «sin internet» y la cola se pausa.'),
-('La web se entera','Pasa 1 minuto sin señal de vida. El panel muestra «sin conexión desde 21:12» y te llega un correo.'),
+('AWS se entera','IoT Core nota la desconexión, espera 1 minuto y confirma que sigue caída. El panel muestra «sin conexión desde 21:12» y te llega un correo.'),
 ('El evento sigue','Robot, cámara y render de respaldo no dependen de internet. Todo queda en el registro local.'),
 ('Vuelve','La cola sube los videos y los registros pendientes, con su hora original. El panel se pone al día.')])
 body=f'''<div style="box-sizing: border-box; width: 1440px; padding: 64px; display: flex; flex-direction: column; gap: 32px">
@@ -250,9 +251,9 @@ body=f'''<div style="box-sizing: border-box; width: 1440px; padding: 64px; displ
 <p style="margin: 0; max-width: 1000px; font-size: 16px; line-height: 24px; color: {MUTED}">Cada registro lleva la hora, el equipo y el ID de la toma, para seguir un video de punta a punta. Nunca lleva el correo del invitado. Los límites son un punto de partida.</p>{PROP}</div>
 {t}
 <div style="display: flex; flex-direction: column; gap: 16px"><h2 style="{H2}">Qué pasa si se corta internet</h2>{c1}</div>
-<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1240px; font-size: 15px; line-height: 23px">La señal de vida mantiene despierta la base: un evento de 8 horas gasta unas 4 de las 100 horas de capacidad gratis al mes, así que solo se envía con el edge encendido. El panel tiene hasta 25 segundos de retraso: sirve para saber qué pasa, no como protección de las personas.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h2 style="{H2}">Por confirmar</h2><p style="margin: 0; max-width: 1240px; font-size: 15px; line-height: 23px">IoT Core puede tardar en notar un corte brusco, según el tiempo de espera que se configure: falta medirlo. El panel tiene hasta 25 segundos de retraso: sirve para saber qué pasa, no como protección de las personas.</p></div>
 </div>'''
-page('Aws_Vigilancia.dc.html','Qué se vigila y cuándo avisa',1440,1104,body,'.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n')
+page('Aws_Vigilancia.dc.html','Qué se vigila y cuándo avisa',1440,1128,body,'.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n')
 
 # ---- niveles C4 y revision
 CSS='.serv{border-collapse:separate;border-spacing:0;overflow:clip}\n.serv tbody tr:last-child th,.serv tbody tr:last-child td{border-bottom:none !important}\n'
@@ -292,7 +293,7 @@ b+=[A('De la tablet a server',[(240,320),(863,320)],MUTED),A('De server a sessio
  A('Del disco a uploader',[(1184,768),(1304,768),(1304,320),(1423,320)],TEAL),A('De uploader a render, solo sin internet',[(1576,376),(1576,447)],TEAL,True),
  A('De uploader a la nube',[(1728,320),(1935,320)]),A('De monitor a la nube',[(1728,768),(1935,768)]),A('De monitor a robot, lee el estado',[(1576,824),(1576,880),(496,880),(496,641)],TEAL)]
 b+=[card(64,264,176,112,'Tablet','[Navegador]','pantalla del operador',**HW),card(64,448,176,88,'GoPro HERO10','','graba',**HW),card(64,552,176,88,'Brazo FR10','','ejecuta la ruta',**HW),
- card(1936,264,176,560,'Nube','[API y S3]','recibe crudos, tomas, registros y la señal de vida',icon('aws',36)),
+ card(1936,264,176,560,'Nube','[API, S3 e IoT Core]','recibe crudos, tomas, registros y la señal de vida',icon('aws',36)),
  card(864,264,320,112,'server/','[HTTP y HTML]','pantallas del operador y Studio, QR y respaldo<br>'+FALTA,**ED),
  card(864,448,320,192,'session/','[Máquina de estados · D37]','una toma a la vez y un solo candado<br><b style="color: #0b6670">nada se mueve sin confirmar que graba</b><br>'+HECHO+'<br>falta descargar el clip y recordar los ID',bd='2px solid #0e7c86'),
  card(352,448,288,88,'camera/','[Open GoPro]','graba, confirma y descarga<br>'+HECHO,**ED),card(352,552,288,88,'robot/','[SDK FAIRINO]','corre un Lua y verifica que terminó<br>'+BORR,**ED),
@@ -314,9 +315,9 @@ rows=[('Catálogo','El edge lo baja','Evento, logo, rutas, plantillas y música.
 ('Render listo','Lambda avisa a la API','ID, ubicación, duración y peso, o el error','Actualiza la misma fila'),
 ('Corregir un correo','El edge o el panel','La toma, el correo nuevo y un ID de reenvío','No manda dos veces'),
 ('Correo rebotado','Resend avisa a la API','El ID del envío y el motivo','Actualiza la misma fila'),
-('Señal de vida','El edge, cada 15 s','Estado del robot, la cámara, el disco y la cola','La última gana'),
-('Registros','El edge, por lotes','Hora, equipo, ID de la toma y qué pasó. Nunca el correo','Se guardan una vez')]
-page('C4_Contrato.dc.html','Contrato entre el edge y la nube',1440,740,hoja('Contrato entre el edge y la nube','Los mensajes que cruzan entre las dos mitades. Es lo único que comparten (D36), así que hay que fijarlo antes de programar la cola y la API. Propuesta, sin código todavía.',[tabla([18,18,40,24],['Mensaje','Quién llama','Qué lleva','Si se repite'],rows,1312)]),CSS)
+('Señal de vida','El edge, cada 15 s, por IoT Core','Estado del robot, la cámara, el disco y la cola','La última gana'),
+('Registros','El edge, por lotes, por IoT Core','Hora, equipo, ID de la toma y qué pasó. Nunca el correo','Se guardan una vez')]
+page('C4_Contrato.dc.html','Contrato entre el edge y la nube',1440,784,hoja('Contrato entre el edge y la nube','Los mensajes que cruzan entre las dos mitades. Es lo único que comparten (D36), así que hay que fijarlo antes de programar la cola y la API. Propuesta, sin código todavía.',[tabla([18,18,40,24],['Mensaje','Quién llama','Qué lleva','Si se repite'],rows,1312)]),CSS)
 
 # recorrido de una toma
 rows=[('1. Registro','Operador','—','Lo que tarde el invitado','Igual','Corrige y sigue'),
@@ -364,12 +365,12 @@ rows=[('Detener una toma','Solo existe el paro de emergencia','Botón en la tabl
 ('Guardar una ruta','La tabla no tiene límites, variables ni señal de fin, y el robot los exige','Agregar esos datos a la ruta',CONS),
 ('Encuadre 9:16','Va por ruta, pero no hay dónde guardarlo','Agregarlo a la ruta',CONS),
 ('QR antes de tiempo','El invitado puede abrirlo antes de que la nube conozca la toma','Registrar la toma antes que el video, y mostrar «preparando»',CONS),
-('Aviso de 1 minuto sin señal','Nadie lo revisa, y revisarlo siempre agota el plan gratis','Programar la revisión solo durante el evento',CONS),
+('Aviso de equipo desconectado','Nadie lo revisa','IoT Core lo detecta, espera 1 minuto y avisa por correo',dec('D58')),
 ('App instalable (PWA)','Necesita HTTPS, y la red local no lo tiene','Quitarla: un acceso directo en la tablet basta',CONS),
 ('De la cámara al render','Nada descarga el clip','Agregar ese paso a la toma',CONS),
 ('Siguiente toma','Hoy espera a que termine el render (C6)','Liberar al terminar la descarga',CONS),
 ('Reinicio','Los ID de las tomas solo están en memoria (C10)','Guardarlos en el disco',CONS)]
-page('C4_Pendientes.dc.html','Lo que falta para que cuadre',1440,1004,hoja('Lo que falta para que cuadre','Diferencias entre el diseño y el código. Ya no queda ninguna por decidir: las seis primeras tienen su decisión en Notion y las demás se corrigen al construir.',[tabla([19,32,34,15],['Tema','Cómo está hoy','Qué hay que hacer','Estado'],rows,1312)]),CSS)
+page('C4_Pendientes.dc.html','Lo que falta para que cuadre',1440,1004,hoja('Lo que falta para que cuadre','Diferencias entre el diseño y el código. Ya no queda ninguna por decidir: las marcadas tienen su decisión en Notion y las demás se corrigen al construir.',[tabla([19,32,34,15],['Tema','Cómo está hoy','Qué hay que hacer','Estado'],rows,1312)]),CSS)
 
 # posiciones en el lienzo: dos columnas, una fila por nivel
 import json
