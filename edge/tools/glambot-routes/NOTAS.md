@@ -128,6 +128,7 @@ El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con u
 - **Acercamiento al primer punto:** hoy el Lua no mueve nada, tampoco el `MoveJ` de acercamiento, hasta que la cámara confirma (regla dura 2). Eso alarga la toma. Decidir si el acercamiento previo se permite.
 - **FR10 en SimMachine:** pedir a FAIRINO la contraseña de modo mantenimiento (tipo 3, V01, `001(V6.0)`).
 - **Offset real de la cámara** (B3): medido el 2026-12-26 con `tools/tcp-calibration/`, 6 toques a una punta fija. Lente en X −17,9, Y 18,7, Z 94,7 mm desde la brida, con un error estimado de 1,2 mm y 4 mm de separación descontados. Guardado en el controlador como herramienta 2, `camara`. **El ángulo falta:** se guardó en 0 (cámara recta); un punto a 6 cm dio 10° hacia −X, con unos 5° de incertidumbre. El generador ya usa el TCP completo (`camera.tcp`); el giro de −90° sobre Z (abajo de la imagen hacia +X de la brida) es una suposición y falta confirmarlo con una foto.
+- **Montaje actual** (2026-12-26): base a 774 mm del piso y la persona hacia −X. Con el brazo quieto, la FK de `kinematics.py` coincide con la brida que reporta el FR10 a 0,01 mm. `person_routes.py` elige la postura con más margen articular y no mira cuánto gira el brazo hasta el primer punto: desde la postura de calibración, la grúa y el acercamiento piden giros de 130 a 210° en la muñeca, que pueden enredar el cable; el arco pide 72° como máximo.
 - **Subir el número de puntos** (12–24) y medir el efecto del blending en el robot real.
 
 ## SDK Python: fallos a verificar en el robot real
