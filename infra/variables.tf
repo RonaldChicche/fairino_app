@@ -23,11 +23,6 @@ variable "edge_devices" {
   type        = set(string)
 }
 
-variable "monthly_budget_usd" {
-  type    = number
-  default = 10
-}
-
 variable "log_retention_days" {
   description = "Más corto que el plazo de los datos del evento (D47)."
   type        = number
