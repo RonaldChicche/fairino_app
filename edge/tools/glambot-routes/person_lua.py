@@ -28,7 +28,7 @@ STATUS = {-1: "el brazo no alcanza un punto de la ruta", -2: "la cámara no conf
           -3: "la herramienta activa del robot no es la de la cámara", -4: "la orden llegó incompleta o fuera de rango"}
 SPEED_MAX = 60
 # Con el panel del robot al 15 %. Al subir el panel hay que bajarla: el viaje al inicio es despacio (D60).
-TRAVEL_SPEED = 30
+TRAVEL_SPEED = 60
 ACC = 20
 # Tiempo medio por tramo de la spline, el del manual. A 30 % mandó la velocidad, no este valor; falta ver si pone un mínimo.
 SPLINE_MS = 2000
