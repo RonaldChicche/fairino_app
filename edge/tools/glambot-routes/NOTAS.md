@@ -126,7 +126,7 @@ El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con u
 - **Rutas relativas al objetivo** con orientación precalculada y planificación de la semilla de IK → C4.
 - **Acercamiento al primer punto:** hoy el Lua no mueve nada, tampoco el `MoveJ` de acercamiento, hasta que la cámara confirma (regla dura 2). Eso alarga la toma. Decidir si el acercamiento previo se permite.
 - **FR10 en SimMachine:** pedir a FAIRINO la contraseña de modo mantenimiento (tipo 3, V01, `001(V6.0)`).
-- **Offset real de la cámara** (B3): hoy son 100 mm sobre el eje Z de la brida, provisional.
+- **Offset real de la cámara** (B3): medido el 2026-12-26 con `tools/tcp-calibration/`, 6 toques a una punta fija. Lente en X −17,9, Y 18,7, Z 94,7 mm desde la brida, con un error estimado de 1,2 mm y 4 mm de separación descontados. Guardado en el controlador como herramienta 2, `camara`. **El ángulo falta:** se guardó en 0 (cámara recta); un punto a 6 cm dio 10° hacia −X, con unos 5° de incertidumbre. El generador todavía usa 100 mm sobre Z.
 - **Subir el número de puntos** (12–24) y medir el efecto del blending en el robot real.
 
 ## SDK Python: fallos a verificar en el robot real
