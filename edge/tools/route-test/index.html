@@ -56,7 +56,7 @@
         </div>
         <div class="dz-panel stack" id="last" hidden>
           <h2 class="heading">Última toma</h2>
-          <video id="video" controls playsinline preload="metadata"></video>
+          <video id="video" controls loop muted playsinline preload="auto"></video>
           <p id="facts"></p>
           <p class="muted" id="pace"></p>
         </div>
@@ -97,7 +97,7 @@ function draw() {
     shown = t.id
     $("video").src = `/video/${t.id}.mp4`
     $("facts").textContent = t.seconds ? `El brazo recorrió ${(t.mm / 1000).toFixed(2)} m en ${t.seconds} s, a ${Math.round(t.mm / t.seconds)} mm por segundo. Salió ${t.delay} s después del cero.` : "No se pudo medir el movimiento."
-    $("pace").textContent = t.slow >= 1 ? `El video va ${t.slow} veces más lento que en vivo.` : `El video va ${(1 / t.slow).toFixed(1)} veces más rápido que en vivo, para ver cómo se sentiría el movimiento a velocidad final.`
+    $("pace").textContent = t.faster > 1 ? `Así se vería la toma final: la aceleré ${t.faster.toFixed(0)} veces, como si el brazo ya fuera rápido, y le puse la cámara lenta de 4 veces. Por eso tus gestos se ven apurados.` : "En cámara lenta, 4 veces más lento que en vivo."
   }
 }
 async function poll() {

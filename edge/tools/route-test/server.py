@@ -80,7 +80,7 @@ class App:
             "stop_works": stage.stop_works, "saving": stage.saving,
             "can": {"test": stage.phase == "idle" and connected, "start": idle and not camera and not problem and place != "start", "go": idle and not camera and place == "start" and not stage.saving,
                     "home": idle and place != "home", "stop": stage.phase != "idle"},
-            "takes": [{k: t.get(k) for k in ("id", "route", "distance", "height", "speed", "seconds", "mm", "delay", "raw_mb", "slow")} for t in stage.takes],
+            "takes": [{k: t.get(k) for k in ("id", "route", "distance", "height", "speed", "seconds", "mm", "delay", "raw_mb", "faster")} for t in stage.takes],
         }
 
     def launch(self, action: str, body: dict) -> None:

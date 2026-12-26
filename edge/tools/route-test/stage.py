@@ -64,7 +64,8 @@ class Stage:
         self._stop = asyncio.Event()
         self.phase, self.message, self.error, self.count = "idle", "", "", 0
         self.camera_status = None
-        self.takes: list[dict] = []
+        saved = sorted(DATA.glob("*/take.json"), key=lambda file: file.stat().st_mtime, reverse=True)
+        self.takes: list[dict] = [json.loads(file.read_text()) for file in saved[:1]]
         self._joints: list[float] | None = None
         self._stop_asked: float | None = None
         self.still_moving = False
@@ -219,7 +220,8 @@ class Stage:
             finally:
                 await self._camera.close()
             take["raw_mb"] = round((take["folder"] / "raw.mp4").stat().st_size / 1e6)
-            take["slow"] = await self._renderer(take["folder"], take.get("cut"))
+            take["faster"] = await self._renderer(take["folder"], take.get("cut"))
+            (take["folder"] / "take.json").write_text(json.dumps({k: v for k, v in take.items() if k != "folder"}))
             self.takes.insert(0, take)
         except Exception as exc:
             self.error = f"No se pudo preparar el video: {exc or type(exc).__name__}. El clip sigue en la tarjeta de la cámara."
