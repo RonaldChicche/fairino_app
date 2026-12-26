@@ -255,7 +255,7 @@ const spec = {
   subject_height: 1700,
   aim_z_offset: 0,                    // sube o baja la mira respecto a la cabeza
   robot: { mount_z: 1000, reach_mm: 1400 },   // altura del pedestal y alcance del FR10
-  camera: { fov_h_deg: 55, offset_mm: 100 },
+  camera: { fov_h_deg: 42, tcp: [-17.9, 18.7, 94.7, 0, 0, -90] },
   motion: { speed: 20, acc: 50, blend_mm: 10, camera_timeout_s: 30 },
   seed_joints: null,
   waypoints: [],
@@ -316,10 +316,12 @@ const reachBall = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16),
   new THREE.MeshBasicMaterial({ color: 0x4d5f7a, wireframe: true, transparent: true, opacity: 0.18 }));
 scene.add(reachBall);
 
-// La brida va camera_offset mm por detrás de la cámara sobre el eje óptico, que apunta al objetivo
+// La brida va detrás de la cámara sobre el eje óptico, que apunta al objetivo. Los milímetros de lado
+// del TCP se ignoran aquí: solo es la guía de color, y quien valida es /api/validate.
+const cameraDepth = () => spec.camera.tcp ? spec.camera.tcp[2] : spec.camera.offset_mm;
 const flangeReach = offset => {
   const v = new THREE.Vector3(...offset), len = v.length() || 1;
-  return v.multiplyScalar(1 + spec.camera.offset_mm / len).add(target()).length();
+  return v.multiplyScalar(1 + cameraDepth() / len).add(target()).length();
 };
 
 const pathLine = new THREE.Line(new THREE.BufferGeometry(),
@@ -416,7 +418,7 @@ function segmentBetween(from, to) {
 
 // ── Validación ────────────────────────────────────────────────────────────────
 // Huella de lo que el servidor validó: si cambia, el resultado anterior ya no describe esta ruta.
-const geomStamp = () => JSON.stringify([spec.target, spec.robot, spec.camera.offset_mm,
+const geomStamp = () => JSON.stringify([spec.target, spec.robot, cameraDepth(),
                                         spec.waypoints, spec.segments]);
 const isStale = () => validation.state === "done" && validation.stamp !== geomStamp();
 
@@ -893,7 +895,7 @@ const sliders = {   // [aplicar, leer, unidad]
   wz:   [v => setAxis(2, v), () => axisOf(2), "mm"],
   speed:[v => spec.motion.speed = v, () => spec.motion.speed, "%"],
   blend:[v => spec.motion.blend_mm = v, () => spec.motion.blend_mm, "mm"],
-  coff: [v => spec.camera.offset_mm = v, () => spec.camera.offset_mm, "mm"],
+  coff: [v => { if (spec.camera.tcp) spec.camera.tcp[2] = v; else spec.camera.offset_mm = v; }, cameraDepth, "mm"],
   dur:  [v => ui.dur = v, () => ui.dur, "s"],
 };
 

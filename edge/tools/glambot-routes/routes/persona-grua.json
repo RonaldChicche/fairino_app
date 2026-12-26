@@ -1,0 +1,96 @@
+{
+  "name": "persona-grua",
+  "target": [
+    -2000.0,
+    0.0,
+    589.5
+  ],
+  "subject_height": 1700.0,
+  "aim_z_offset": -300,
+  "robot": {
+    "mount_z": 700.0,
+    "reach_mm": 1400
+  },
+  "camera": {
+    "fov_h_deg": 42,
+    "tcp": [
+      -17.9,
+      18.7,
+      94.7,
+      0.0,
+      0.0,
+      -90.0
+    ]
+  },
+  "motion": {
+    "speed": 10,
+    "acc": 20,
+    "blend_mm": 10,
+    "camera_timeout_s": 30
+  },
+  "seed_joints": [
+    -18.5798,
+    -81.4723,
+    127.2198,
+    -55.3286,
+    71.6619,
+    -86.96
+  ],
+  "waypoints": [
+    {
+      "id": 1,
+      "offset": [
+        1250.0,
+        -0.0,
+        -200
+      ]
+    },
+    {
+      "id": 2,
+      "offset": [
+        1250.0,
+        -0.0,
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "offset": [
+        1250.0,
+        -0.0,
+        250
+      ]
+    },
+    {
+      "id": 4,
+      "offset": [
+        1250.0,
+        -0.0,
+        500
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 1,
+      "to": 2,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    },
+    {
+      "from": 3,
+      "to": 4,
+      "type": "line",
+      "bulge_mm": 0,
+      "samples": 6
+    }
+  ]
+}

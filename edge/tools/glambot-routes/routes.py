@@ -163,32 +163,49 @@ def absolute_poses(route, target):
     return [(*_add(target, wp.offset), *wp.rpy) for wp in route]
 
 
-def camera_to_flange(route, camera_offset_mm):
-    """Ruta de la brida a partir de la de la cámara.
+def camera_tcp(camera):
+    """TCP de la cámara según el JSON de una ruta: `tcp` (6 valores medidos) o el antiguo `offset_mm` sobre Z."""
+    return camera["tcp"] if camera.get("tcp") else camera["offset_mm"]
 
-    Supuesto provisional (B3 en Notion): la cámara está sobre el eje Z de la brida, a camera_offset_mm,
-    mirando en +Z. La orientación coincide y la brida queda camera_offset_mm detrás a lo largo del eje óptico.
-    La traslación sigue siendo invariante: la ruta de la brida también es relativa al objetivo.
-    """
+
+def _tool(tcp):
+    """(posición, rotación) de la cámara en la brida. Un número suelto es una distancia sobre el eje Z."""
+    if isinstance(tcp, (int, float)):
+        tcp = (0.0, 0.0, tcp, 0.0, 0.0, 0.0)
+    x, y, z, rx, ry, rz = (float(v) for v in tcp)
+    return (x, y, z), fairino_rpy_to_rotation(rx, ry, rz)
+
+
+def _rotate(rotation, v):
+    return tuple(_dot(row, v) for row in rotation)
+
+
+def _compose(a, b):
+    return tuple(tuple(_dot(row, _column(b, c)) for c in range(3)) for row in a)
+
+
+def camera_to_flange(route, tcp):
+    """Ruta de la brida a partir de la de la cámara y su TCP. Sigue siendo relativa al objetivo."""
+    position, rotation = _tool(tcp)
+    inverse = tuple(_column(rotation, c) for c in range(3))
     flange = []
     for wp in route:
-        optical = _column(fairino_rpy_to_rotation(*wp.rpy), 2)
-        offset = tuple(o - camera_offset_mm * a for o, a in zip(wp.offset, optical))
-        flange.append(RelativeWaypoint(offset, wp.rpy))
+        flange_rotation = _compose(fairino_rpy_to_rotation(*wp.rpy), inverse)
+        offset = _sub(wp.offset, _rotate(flange_rotation, position))
+        flange.append(RelativeWaypoint(offset, rotation_to_fairino_rpy(flange_rotation)))
     return flange
 
 
-def flange_to_camera_point(flange_pose, camera_offset_mm):
-    """Posición de la cámara y su eje óptico a partir de una pose de brida (x, y, z, rx, ry, rz)."""
-    rotation = fairino_rpy_to_rotation(*flange_pose[3:6])
-    optical = _column(rotation, 2)
-    position = tuple(p + camera_offset_mm * a for p, a in zip(flange_pose[:3], optical))
-    return position, rotation
+def flange_to_camera_point(flange_pose, tcp):
+    """Posición de la cámara y su orientación a partir de una pose de brida (x, y, z, rx, ry, rz)."""
+    position, rotation = _tool(tcp)
+    flange_rotation = fairino_rpy_to_rotation(*flange_pose[3:6])
+    return _add(flange_pose[:3], _rotate(flange_rotation, position)), _compose(flange_rotation, rotation)
 
 
-def aim_errors(flange_pose, target, camera_offset_mm):
+def aim_errors(flange_pose, target, tcp):
     """(error del eje óptico respecto al objetivo, inclinación del horizonte) en grados para una pose de brida."""
-    position, rotation = flange_to_camera_point(flange_pose, camera_offset_mm)
+    position, rotation = flange_to_camera_point(flange_pose, tcp)
     to_target = _normalize(_sub(target, position))
     aim = math.degrees(math.acos(max(-1.0, min(1.0, _dot(_column(rotation, 2), to_target)))))
     tilt = math.degrees(math.asin(max(-1.0, min(1.0, _column(rotation, 0)[2]))))
@@ -276,14 +293,14 @@ def load_kinematics():
     return kinematics
 
 
-def _flange_pose(offset, camera_offset_mm, target):
+def _flange_pose(offset, tcp, target):
     """Pose absoluta de la brida (x, y, z, rx, ry, rz) del punto de cámara en offset respecto al objetivo."""
     rpy = rotation_to_fairino_rpy(look_at_rotation(offset, ORIGIN))
-    wp = camera_to_flange([RelativeWaypoint(offset, rpy)], camera_offset_mm)[0]
+    wp = camera_to_flange([RelativeWaypoint(offset, rpy)], tcp)[0]
     return (*_add(target, wp.offset), *wp.rpy)
 
 
-def _nearest_valid_offset(kin, offset, camera_offset_mm, target, seed):
+def _nearest_valid_offset(kin, offset, tcp, target, seed):
     """Offset alcanzable más cercano sobre la recta punto↔objetivo.
 
     Acercar o alejar el punto al objetivo conserva la dirección de la toma, no el encuadre: al cambiar
@@ -299,7 +316,7 @@ def _nearest_valid_offset(kin, offset, camera_offset_mm, target, seed):
         if radius + shift < MIN_RADIUS_MM:
             return False
         moved = tuple((radius + shift) * u for u in direction)
-        return bool(kin.check(_flange_pose(moved, camera_offset_mm, target), seed).get("ok"))
+        return bool(kin.check(_flange_pose(moved, tcp, target), seed).get("ok"))
 
     bracket = None
     for k in range(1, int(kin.REACH_MM // SUGGEST_COARSE_MM) + 1):
@@ -377,7 +394,8 @@ def validate_spec(spec):
                                  "validar si el robot alcanza los puntos")
     try:
         points = _spec_points(spec)
-        camera_offset = float(spec["camera"]["offset_mm"])
+        tcp = camera_tcp(spec["camera"])
+        _tool(tcp)
         target = tuple(float(v) for v in spec["target"])
     except (KeyError, TypeError, ValueError) as exc:
         return _validation_error(f"la ruta está incompleta o mal formada: {exc}")
@@ -388,7 +406,7 @@ def validate_spec(spec):
 
     result = []
     for index, (offset, wid) in enumerate(points):
-        outcome = kin.check(_flange_pose(offset, camera_offset, target), seed)
+        outcome = kin.check(_flange_pose(offset, tcp, target), seed)
         ok = bool(outcome.get("ok"))
         joints = [float(v) for v in outcome["joints"]] if ok and outcome.get("joints") else None
         raw_reason = (outcome.get("reason") or "").strip()
@@ -405,7 +423,7 @@ def validate_spec(spec):
             "joints": joints,
             "motivo": motivo,
             "detalle": detalle or ("alcanzable" if ok else motivo),
-            "sugerencia": None if ok else _nearest_valid_offset(kin, offset, camera_offset, target, seed),
+            "sugerencia": None if ok else _nearest_valid_offset(kin, offset, tcp, target, seed),
             "eslabones": [[float(v) for v in p] for p in kin.link_points(joints)] if joints else None,
         })
         if joints:
@@ -454,7 +472,7 @@ def lua_from_spec(spec, report=None):
                          "contra el controlador: ese es el paso que valida que la ruta es alcanzable")
     route = route_from_spec(spec)
     motion = spec["motion"]
-    flange = camera_to_flange(route, float(spec["camera"]["offset_mm"]))
+    flange = camera_to_flange(route, camera_tcp(spec["camera"]))
     lua = render_lua(flange, seed, motion["speed"], motion["acc"], motion["blend_mm"],
                      motion.get("camera_timeout_s", 30))
     return lua, len(route)

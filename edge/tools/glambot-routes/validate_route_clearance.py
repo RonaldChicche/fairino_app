@@ -16,7 +16,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-from routes import _add, camera_to_flange, interpolate_pose, route_from_spec  # noqa: E402
+from routes import _add, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec  # noqa: E402
 
 
 def matmul(a, b):
@@ -76,7 +76,7 @@ def main():
     spec = json.loads(args.spec.read_text(encoding="utf-8"))
     target = tuple(float(v) for v in spec["target"])
     camera_route = route_from_spec(spec)
-    flange_route = camera_to_flange(camera_route, float(spec["camera"]["offset_mm"]))
+    flange_route = camera_to_flange(camera_route, camera_tcp(spec["camera"]))
     waypoints = [(*_add(target, wp.offset), *wp.rpy) for wp in flange_route]
     poses = [waypoints[0]]
     for a, b in zip(waypoints, waypoints[1:]):

@@ -18,6 +18,7 @@ Rutas de glambot como programas Lua del controlador FAIRINO, generadas en el PC 
 | `routes.py` | Geometría "mirar a un punto" en la convención FAIRINO (R = Rz·Ry·Rx), grúa vertical relativa al objetivo, conversión cámara → brida, interpolación de poses y generador del `.lua` |
 | `planner.py` | Elige la semilla de cinemática inversa recorriendo la ruta con puntos intermedios y la IK del propio controlador, maximizando el margen a los límites |
 | `run_route.py` | Ejecuta un `.lua` de ruta en el controlador emulando el lado del PC (objetivo, ID de toma, confirmación de cámara) y registra estados y poses |
+| `person_routes.py` | Arma `persona-grua`, `persona-arco` y `persona-acercamiento` a partir de la altura de la base y la distancia de la persona. Solo las escribe si todo el recorrido es alcanzable. Son rutas de prueba: el catálogo sigue abierto (C4) |
 | `crane_fr5.lua` | Programa generado y **ejecutado con éxito** en SimMachine (FR5) |
 
 ## Cómo reproducir
@@ -126,7 +127,7 @@ El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con u
 - **Rutas relativas al objetivo** con orientación precalculada y planificación de la semilla de IK → C4.
 - **Acercamiento al primer punto:** hoy el Lua no mueve nada, tampoco el `MoveJ` de acercamiento, hasta que la cámara confirma (regla dura 2). Eso alarga la toma. Decidir si el acercamiento previo se permite.
 - **FR10 en SimMachine:** pedir a FAIRINO la contraseña de modo mantenimiento (tipo 3, V01, `001(V6.0)`).
-- **Offset real de la cámara** (B3): medido el 2026-12-26 con `tools/tcp-calibration/`, 6 toques a una punta fija. Lente en X −17,9, Y 18,7, Z 94,7 mm desde la brida, con un error estimado de 1,2 mm y 4 mm de separación descontados. Guardado en el controlador como herramienta 2, `camara`. **El ángulo falta:** se guardó en 0 (cámara recta); un punto a 6 cm dio 10° hacia −X, con unos 5° de incertidumbre. El generador todavía usa 100 mm sobre Z.
+- **Offset real de la cámara** (B3): medido el 2026-12-26 con `tools/tcp-calibration/`, 6 toques a una punta fija. Lente en X −17,9, Y 18,7, Z 94,7 mm desde la brida, con un error estimado de 1,2 mm y 4 mm de separación descontados. Guardado en el controlador como herramienta 2, `camara`. **El ángulo falta:** se guardó en 0 (cámara recta); un punto a 6 cm dio 10° hacia −X, con unos 5° de incertidumbre. El generador ya usa el TCP completo (`camera.tcp`); el giro de −90° sobre Z (abajo de la imagen hacia +X de la brida) es una suposición y falta confirmarlo con una foto.
 - **Subir el número de puntos** (12–24) y medir el efecto del blending en el robot real.
 
 ## SDK Python: fallos a verificar en el robot real
