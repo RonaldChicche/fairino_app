@@ -41,7 +41,10 @@ NOMINAL = {"distance": 2000, "height": 1700}
 LENS_DISTANCE_MM = 1220
 MAX_AHEAD_MM = 950
 LENS_Z_MM = (300, 1130)
-POINTS = 13
+POINTS = 17
+# El robot recorre todos los tramos en el mismo tiempo (medido el 2026-12-26). Por eso los puntos van más juntos en este
+# tramo inicial y final: con puntos a igual distancia arrancaba de golpe y la velocidad subía y bajaba al doble.
+RAMP = 0.2
 CURVE_STEPS = 400
 
 MIN_HEIGHT_MM = 80
@@ -84,17 +87,27 @@ def arc(t, distance, height):
 ROUTES = {"persona-esquina-arco": corner, "persona-arco": arc}
 
 
+def _progress(t):
+    """Parte del recorrido hecha en el instante t: arranque suave, velocidad pareja y frenado suave."""
+    if t > 0.5:
+        return 1 - _progress(1 - t)
+    q = min(t / RAMP, 1)
+    return (RAMP * (q ** 3 - q ** 4 / 2) + max(t - RAMP, 0)) / (1 - RAMP)
+
+
 def lens_points(name, distance, height):
-    """Puntos de la lente (hacia la persona, hacia la izquierda de la cámara, altura), a igual distancia entre sí."""
+    """Puntos de la lente (hacia la persona, hacia la izquierda de la cámara, altura), a igual tiempo entre sí."""
     curve = [ROUTES[name](i / CURVE_STEPS, distance, height) for i in range(CURVE_STEPS + 1)]
     lengths = [0.0]
     for a, b in zip(curve, curve[1:]):
         lengths.append(lengths[-1] + math.dist(a, b))
-    points, j = [], 0
+    points, j = [], 1
     for n in range(POINTS):
-        while j < CURVE_STEPS and lengths[j] < lengths[-1] * n / (POINTS - 1) - 1e-6:
+        wanted = lengths[-1] * _progress(n / (POINTS - 1))
+        while j < CURVE_STEPS and lengths[j] < wanted:
             j += 1
-        points.append(curve[j])
+        part = (wanted - lengths[j - 1]) / (lengths[j] - lengths[j - 1])
+        points.append(tuple(a + (b - a) * part for a, b in zip(curve[j - 1], curve[j])))
     return points
 
 
