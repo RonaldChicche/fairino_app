@@ -42,8 +42,8 @@ LENS_DISTANCE_MM = 1220
 MAX_AHEAD_MM = 950
 LENS_Z_MM = (300, 1130)
 POINTS = 17
-# El robot recorre todos los tramos en el mismo tiempo (medido el 2026-12-26). Por eso los puntos van más juntos en este
-# tramo inicial y final: con puntos a igual distancia arrancaba de golpe y la velocidad subía y bajaba al doble.
+# Parte inicial y final del tiempo en que los puntos van más juntos, para arrancar y frenar suave. Supone que el robot tarda
+# lo mismo en cada tramo, y a velocidad real no se cumple: al final acelera y frena de golpe (NOTAS.md, sin resolver).
 RAMP = 0.2
 CURVE_STEPS = 400
 
