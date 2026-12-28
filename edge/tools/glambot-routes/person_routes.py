@@ -41,10 +41,10 @@ NOMINAL = {"distance": 2000, "height": 1700}
 LENS_DISTANCE_MM = 1220
 MAX_AHEAD_MM = 950
 LENS_Z_MM = (300, 1130)
-POINTS = 17
-# Parte inicial y final del tiempo en que los puntos van más juntos, para arrancar y frenar suave. Supone que el robot tarda
-# lo mismo en cada tramo, y a velocidad real no se cumple: al final acelera y frena de golpe (NOTAS.md, sin resolver).
-RAMP = 0.2
+# Largo de cada tramo respecto a los demás. El robot da a cada uno el tiempo medio de su largo y el de los dos siguientes, así
+# que acortarlos hacia el final lo hace acelerar (NOTAS.md). Salen de una búsqueda con esa regla, para el menor pico final.
+SEGMENTS = (11, 39, 93, 104, 103, 105, 107, 95, 100, 98, 99, 48)
+POINTS = len(SEGMENTS) + 1
 CURVE_STEPS = 400
 
 MIN_HEIGHT_MM = 80
@@ -87,23 +87,15 @@ def arc(t, distance, height):
 ROUTES = {"persona-esquina-arco": corner, "persona-arco": arc}
 
 
-def _progress(t):
-    """Parte del recorrido hecha en el instante t: arranque suave, velocidad pareja y frenado suave."""
-    if t > 0.5:
-        return 1 - _progress(1 - t)
-    q = min(t / RAMP, 1)
-    return (RAMP * (q ** 3 - q ** 4 / 2) + max(t - RAMP, 0)) / (1 - RAMP)
-
-
 def lens_points(name, distance, height):
-    """Puntos de la lente (hacia la persona, hacia la izquierda de la cámara, altura), a igual tiempo entre sí."""
+    """Puntos de la lente (hacia la persona, hacia la izquierda de la cámara, altura), separados según SEGMENTS."""
     curve = [ROUTES[name](i / CURVE_STEPS, distance, height) for i in range(CURVE_STEPS + 1)]
     lengths = [0.0]
     for a, b in zip(curve, curve[1:]):
         lengths.append(lengths[-1] + math.dist(a, b))
     points, j = [], 1
     for n in range(POINTS):
-        wanted = lengths[-1] * _progress(n / (POINTS - 1))
+        wanted = lengths[-1] * sum(SEGMENTS[:n]) / sum(SEGMENTS)
         while j < CURVE_STEPS and lengths[j] < wanted:
             j += 1
         part = (wanted - lengths[j - 1]) / (lengths[j] - lengths[j - 1])
