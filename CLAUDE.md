@@ -95,10 +95,10 @@ Nadie trabaja directo en `main`: cada trabajo va en su rama y entra por un pull 
 1. **Antes de tocar un archivo**, parte de `main` al día y crea una rama en este mismo repo, con un nombre corto que diga el objetivo: `ruta-final-suave`, no `cambios`. Si ya estás en la rama de ese objetivo, sigue ahí.
 2. **Una rama, un objetivo.** Si aparece otro arreglo por el camino, va en otra rama. Un PR se tiene que poder revisar en una sentada; si crece, pártelo.
 3. **Commits pequeños**, en español, que digan qué cambia y por qué, con el ID de Notion si aplica una decisión.
-4. **Antes de terminar tu turno**, si dejaste cambios: corre las pruebas de lo que tocaste, sube la rama y abre el PR, o actualízalo si ya existe. Si el trabajo quedó a medias, ábrelo como borrador (`gh pr create --draft`).
+4. **Antes de terminar tu turno**, si dejaste cambios: corre las pruebas de lo que tocaste, sube la rama y abre el PR pidiéndole la revisión al responsable (`gh pr create --reviewer RonaldChicche`), o actualízalo si ya existe. Si el trabajo quedó a medias, ábrelo como borrador (`gh pr create --draft`).
 5. **El PR sigue la plantilla** de `.github/pull_request_template.md`: objetivo, qué cambia, cómo se probó y qué falta. Si resuelve un issue, escribe `Closes #N`.
 6. **Recuérdalo siempre.** Cierra tu respuesta diciendo en qué rama está el trabajo y el enlace del PR. Si quedan cambios sin commit, sin subir o sin PR, dilo claramente.
-7. **No fusiones** un PR ni borres ramas de otra persona: lo hace el responsable.
+7. **El responsable revisa cada PR.** No lo fusiones sin su visto bueno, aunque GitHub te deje, ni borres ramas de otra persona.
 
 Las tareas viven en los issues de GitHub, no en este archivo. Si te piden "la tarea", mira `gh issue list --assignee @me`.
 
