@@ -15,7 +15,16 @@ import person_routes as p
 from routes import flange_to_camera_point
 
 STEP_S = 0.2
+# Velocidad que se busca: arranque y frenado del 20 % del tiempo cada uno. No es la separación de los puntos.
+RAMP = 0.2
 CURVE = 4000
+
+
+def _wanted(t):
+    if t > 0.5:
+        return 1 - _wanted(1 - t)
+    q = min(t / RAMP, 1)
+    return (RAMP * (q ** 3 - q ** 4 / 2) + max(t - RAMP, 0)) / (1 - RAMP)
 
 
 def load(path):
@@ -62,15 +71,15 @@ def report(take):
     times, done, total = travelled(take)
     a, b = (interpolate(total * share, done, times) for share in (0.3, 0.6))
     cruise = 0.3 * total / (b - a)
-    planned = total / cruise / (1 - p.RAMP)
+    planned = total / cruise / (1 - RAMP)
     rows, t = [], STEP_S / 2
     while t < max(times[-1], planned):
         half = STEP_S / 2
-        wanted = total * (p._progress(min((t + half) / planned, 1)) - p._progress((t - half) / planned)) / STEP_S
+        wanted = total * (_wanted(min((t + half) / planned, 1)) - _wanted((t - half) / planned)) / STEP_S
         real = (interpolate(min(t + half, times[-1]), times, done) - interpolate(min(t - half, times[-1]), times, done)) / STEP_S
         rows.append((t, wanted, real))
         t += STEP_S
-    middle = [real for t, _, real in rows if planned * p.RAMP < t < times[-1] * 0.75]
+    middle = [real for t, _, real in rows if planned * RAMP < t < times[-1] * 0.75]
     peak = max(range(len(rows)), key=lambda i: rows[i][2])
     print(f"\n{take['route']} a {take['speed']:.0f} %: {times[-1]:.1f} s reales, {planned:.1f} s según el plan")
     print(f"  centro {cruise:.0f} mm/s, entre {min(middle):.0f} y {max(middle):.0f} · pico {rows[peak][2]:.0f} mm/s a los {rows[peak][0]:.1f} s"

@@ -105,12 +105,10 @@ local function lens(t)
 @lensbody@
 end
 
-local function progress(t)
-  if t > 0.5 then
-    return 1 - progress(1 - t)
-  end
-  local q = math.min(t / @ramp@, 1)
-  return (@ramp@ * (q * q * q - q * q * q * q / 2) + math.max(t - @ramp@, 0)) / (1 - @ramp@)
+local segments = {@segments@}
+local whole = 0
+for i = 1, #segments do
+  whole = whole + segments[i]
 end
 
 local curve = {}
@@ -129,8 +127,12 @@ local joints = {}
 local ref = SEED
 local j = 2
 local total = lengths[@steps@ + 1]
+local done = 0
 for n = 1, @points@ do
-  local wanted = total * progress((n - 1) / (@points@ - 1))
+  if n > 1 then
+    done = done + segments[n - 1]
+  end
+  local wanted = total * (done / whole)
   while j <= @steps@ and lengths[j] < wanted do
     j = j + 1
   end
@@ -255,7 +257,7 @@ def program(name):
         "dmin": p.DISTANCE_MM[0], "dmax": p.DISTANCE_MM[1], "hmin": p.HEIGHT_MM[0], "hmax": p.HEIGHT_MM[1],
         "speedmax": SPEED_MAX, "travel": TRAVEL_SPEED, "acc": ACC, "splinems": SPLINE_MS, "ticks": PERMIT_TIMEOUT_S * 100,
         "head": p.HEAD_FRAC, "aimoffset": f"({p.AIM_Z_OFFSET})", "mount": p.MOUNT_Z, "lens": p.LENS_DISTANCE_MM, "ahead": p.MAX_AHEAD_MM,
-        "zmin": p.LENS_Z_MM[0], "zmax": p.LENS_Z_MM[1], "steps": p.CURVE_STEPS, "points": p.POINTS, "ramp": p.RAMP,
+        "zmin": p.LENS_Z_MM[0], "zmax": p.LENS_Z_MM[1], "steps": p.CURVE_STEPS, "points": p.POINTS, "segments": ", ".join(map(str, p.SEGMENTS)),
         "fx": f"({forward[0]})", "fy": f"({forward[1]})", "sx": f"({-forward[1] + 0.0})", "sy": f"({forward[0]})",
         "lensbody": LENS[name],
     }

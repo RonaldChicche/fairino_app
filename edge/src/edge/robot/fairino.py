@@ -18,6 +18,7 @@ from edge.robot.verdict import Observation, failures, pose_error
 PROGRAM_DIR = "/fruser/"
 VENDOR = Path(__file__).resolve().parents[3] / "vendor" / "fairino"
 STALE_AFTER = 0.5
+STATE_TIMEOUT = 0.5
 MIN_RUN = 1.0
 START_TIMEOUT = 5.0
 MOVE_MAX_SECONDS = 60.0
@@ -31,7 +32,17 @@ STOP_TIMEOUT = 1.0
 def load_sdk():
     sys.path.insert(0, str(VENDOR))
     import Robot
-    return Robot.RPC
+
+    class Rpc(Robot.RPC):
+        """El SDK corta y reconecta tras 0,03 s sin datos, menos que las pausas normales del robot, y si falla espera 2 s."""
+
+        def connect_to_robot(self):
+            connected = super().connect_to_robot()
+            if connected:
+                self.sock_cli_state.settimeout(STATE_TIMEOUT)
+            return connected
+
+    return Rpc
 
 
 class _StopTransport(xmlrpc.client.Transport):
