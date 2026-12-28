@@ -87,3 +87,19 @@ No son negociables. Si una tarea exige romper alguna, detente y plantéalo (secc
 1. Se discute y se registra primero en Notion: la decisión con un ID nuevo y su "Por qué". Si reemplaza a otra, la anterior pasa a "Decisiones superadas"; nada se borra.
 2. Solo después se toca el repositorio, citando el ID de la decisión en el commit.
 3. Un agente que detecte que su tarea requiere cambiar una decisión, o que Notion no la cubre, se detiene y lo plantea en lugar de decidirlo por su cuenta en el código.
+
+## 7. Ramas y pull requests
+
+Nadie trabaja directo en `main`: cada trabajo va en su rama y entra por un pull request (PR). El responsable (`RonaldChicche`) es el único que puede pedir un commit directo a `main`; si no sabes con quién hablas, míralo con `gh api user -q .login`.
+
+1. **Antes de tocar un archivo**, parte de `main` al día y crea una rama en este mismo repo, con un nombre corto que diga el objetivo: `ruta-final-suave`, no `cambios`. Si ya estás en la rama de ese objetivo, sigue ahí.
+2. **Una rama, un objetivo.** Si aparece otro arreglo por el camino, va en otra rama. Un PR se tiene que poder revisar en una sentada; si crece, pártelo.
+3. **Commits pequeños**, en español, que digan qué cambia y por qué, con el ID de Notion si aplica una decisión.
+4. **Antes de terminar tu turno**, si dejaste cambios: corre las pruebas de lo que tocaste, sube la rama y abre el PR, o actualízalo si ya existe. Si el trabajo quedó a medias, ábrelo como borrador (`gh pr create --draft`).
+5. **El PR sigue la plantilla** de `.github/pull_request_template.md`: objetivo, qué cambia, cómo se probó y qué falta. Si resuelve un issue, escribe `Closes #N`.
+6. **Recuérdalo siempre.** Cierra tu respuesta diciendo en qué rama está el trabajo y el enlace del PR. Si quedan cambios sin commit, sin subir o sin PR, dilo claramente.
+7. **No fusiones** un PR ni borres ramas de otra persona: lo hace el responsable.
+
+Las tareas viven en los issues de GitHub, no en este archivo. Si te piden "la tarea", mira `gh issue list --assignee @me`.
+
+Que un cambio esté probado en la computadora no significa que esté probado en el robot. Si toca movimiento, dilo en el PR. En el robot solo se prueba con el responsable presente, el paro de emergencia en la mano y nadie al alcance del brazo.

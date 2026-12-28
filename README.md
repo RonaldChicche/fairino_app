@@ -10,6 +10,33 @@ Sistema tipo *glambot* para eventos: un brazo FAIRINO FR10 ejecuta una ruta mien
 
 Este es el único README del repo, a propósito. Cuando una carpeta gane contenido, actualiza la tabla de abajo en lugar de crear otro README.
 
+## Levantar el proyecto
+
+Necesitas `git`, [`uv`](https://docs.astral.sh/uv/) (instala Python solo), `ffmpeg` y `lua`; para `web/`, Node 22.23 o más nuevo. En una Mac: `brew install uv ffmpeg lua node gh`. No hace falta ninguna clave, ni AWS, ni el robot.
+
+```bash
+git clone https://github.com/RonaldChicche/fairino_app.git && cd fairino_app/edge
+uv sync                          # dependencias
+bash tools/get_sdk.sh            # SDK del robot; en Windows, tools/get_sdk.ps1
+uv run pytest                    # pruebas del servicio
+```
+
+**Rutas del robot, sin robot** (desde `edge/tools/glambot-routes/`):
+
+```bash
+python3 test_kinematics.py && python3 test_person_lua.py   # la cinemática y los programas del robot
+python3 speed_report.py                                    # velocidad pedida contra la real, con tomas ya medidas
+python3 sim/server.py --port 8766                          # simulador: http://127.0.0.1:8766/play.html
+```
+
+Cómo están hechas las rutas: abre [`docs/artifacts/rutas/index.html`](docs/artifacts/rutas/index.html). Lo medido en el robot está en [`NOTAS.md`](edge/tools/glambot-routes/NOTAS.md).
+
+**Con el robot y la cámara conectados**, y solo con el responsable presente: `uv run python tools/route-test/server.py --serial 058` desde `edge/`.
+
+**Web:** `cd web && npm install && npm run dev`.
+
+**Cómo se trabaja:** cada cambio va en una rama y un pull request ([CLAUDE.md, sección 7](CLAUDE.md#7-ramas-y-pull-requests)). Las tareas están en los [issues](https://github.com/RonaldChicche/fairino_app/issues). Para leer las decisiones hace falta que el responsable te dé acceso a la página de Notion.
+
 ## Estructura
 
 | Carpeta | Responsable de | No le corresponde |
@@ -39,6 +66,7 @@ Las carpetas vacías llevan `.gitkeep` solo para que git las conserve.
 | `artifacts/arquitectura-glambot/` | Creado | Canvas con seis páginas: arquitectura en AWS, pantallas del evento (operador, invitado y panel), entrega de videos, pantallas de la app (Studio), datos y patrones. Fuentes de los tableros y los scripts que los generan | D1–D59 |
 | `architecture.excalidraw` | Superado | Vista anterior de la arquitectura. La reemplaza el artifact (D29); se borra | D1–D25 |
 | `session-state-machine.mmd` | Creado | Secuencia y estados de una toma, incluidos los fallos a mitad de camino | A1, D37 |
+| `artifacts/rutas/` | Creado | Informe de cómo están hechas las dos rutas: qué hace Python, qué hace el Lua, su forma y la velocidad pedida contra la real | D2, C4 |
 | `artifacts/render-pipeline/` | Creado | Página con tres gráficos del render: qué pasa con una toma, qué decide la cadena de ffmpeg según los fps del crudo y cuánto cuesta llegar al 4× | D19, D40 |
 | `event-network.mmd` | Planificado | Red del evento: router propio, computadora, tablet del operador y celular del invitado | D52, E1 |
 | `upload-and-delivery.mmd` | Planificado | Cola de subida, envío del correo y cambio entre modo nube y modo local | C3, D21, G3 |
