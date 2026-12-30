@@ -13,10 +13,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-from routes import _add, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec  # noqa: E402
+from edge.routes.geometry import _add, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec  # noqa: E402
 
 
 def matmul(a, b):

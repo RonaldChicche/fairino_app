@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from routes import _add, camera_to_flange, crane_route, interpolate_pose  # noqa: E402
+from routes import crane_route  # noqa: E402
+
+from edge.routes.geometry import _add, camera_to_flange, interpolate_pose  # noqa: E402
 
 
 def parse_args():

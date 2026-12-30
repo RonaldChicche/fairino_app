@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Rutas para una persona de pie frente al robot. Parámetros: su distancia a la base y su altura (C4 en Notion).
 
-Aquí se define la forma de cada ruta; person_lua.py la escribe como programa del robot, motion.py la dibuja y
-tools/route-test la corre. Este archivo no se conecta al robot.
+Aquí se define la forma de cada ruta; person_lua.py la escribe como programa del robot, el simulador de
+tools/glambot-routes la dibuja y tools/route-test la corre. Este archivo no se conecta al robot.
 
-  python3 person_routes.py        # tabla de distancias y alturas que el brazo alcanza
+  uv run python -m edge.routes.person_routes    # tabla de distancias y alturas que el brazo alcanza
 """
 import functools
 import json
 import math
 from pathlib import Path
 
-import kinematics as kin
-from routes import RelativeWaypoint, _add, _norm, aim_errors, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec
+from edge.routes import kinematics as kin
+from edge.routes.geometry import RelativeWaypoint, _add, _norm, aim_errors, camera_tcp, camera_to_flange, interpolate_pose, route_from_spec
 
 # Montaje: del piso a la base y hacia dónde está la persona (180 = -X de la base).
 MOUNT_Z = 774
@@ -23,7 +23,7 @@ DIRECTION_DEG = 180
 # Los 8° son de una foto de perfil (unos 7°) y del punto 7 de la calibración (10° ± 5°): la cámara mira algo más arriba que la brida.
 CAMERA_TOOL = 2
 CAMERA_TCP = [-17.9, 18.7, 94.7, 8.0, 0.0, -90.0]
-# Reposo: de ahí sale el brazo hacia el inicio de una ruta y ahí vuelve. Se cambia con home.py.
+# Reposo: de ahí sale el brazo hacia el inicio de una ruta y ahí vuelve. Se cambia con tools/glambot-routes/home.py.
 HOME_FILE = Path(__file__).resolve().parent / "home.json"
 
 # Ancho visible tras recortar 9:16 del centro de un cuadro 16:9 en Wide. Aproximado, sin medir.
@@ -42,7 +42,7 @@ LENS_DISTANCE_MM = 1220
 MAX_AHEAD_MM = 950
 LENS_Z_MM = (300, 1130)
 # Largo de cada tramo respecto a los demás. El robot da a cada uno el tiempo medio de su largo y el de los dos siguientes, así
-# que acortarlos hacia el final lo hace acelerar (NOTAS.md). Salen de una búsqueda con esa regla, para el menor pico final.
+# que acortarlos hacia el final lo hace acelerar (tools/glambot-routes/NOTAS.md). Salen de una búsqueda con esa regla, para el menor pico final.
 SEGMENTS = (11, 39, 93, 104, 103, 105, 107, 95, 100, 98, 99, 48)
 POINTS = len(SEGMENTS) + 1
 CURVE_STEPS = 400

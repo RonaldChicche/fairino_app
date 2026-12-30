@@ -4,7 +4,7 @@
 Sirve el visor y guarda las rutas en edge/tools/glambot-routes/routes/. El Lua lo genera routes.py,
 que es el único lugar con la geometría: el visor dibuja, Python calcula.
 
-  python3 server.py [--port 8765]
+  uv run python tools/glambot-routes/sim/server.py [--port 8765]
 
 API:
   GET  /api/routes             · nombres de las rutas guardadas

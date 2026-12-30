@@ -14,8 +14,8 @@ import asyncio
 import json
 import os
 
-from motion import travel_problem
-from person_routes import HOME_FILE, ROUTES, plan, turn
+from edge.routes.person_routes import HOME_FILE, ROUTES, plan, turn
+from edge.routes.travel import travel_problem
 
 MAX_TURN_DEG = 90
 

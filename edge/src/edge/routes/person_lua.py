@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Escribe las rutas de person_routes.py como programas del robot: python3 person_lua.py CARPETA
+"""Escribe las rutas de person_routes.py como programas del robot: uv run python -m edge.routes.person_lua CARPETA
 
 Un programa por ruta, con tres modos. Variables de sistema:
   PC → robot: 1 distancia de la persona (mm) · 2 su altura (mm) · 3 modo (1 ir al inicio, 2 grabar, 3 ir al reposo)
@@ -20,9 +20,9 @@ Los programas salen sin comentarios a propósito.
 import sys
 from pathlib import Path
 
-import kinematics as kin
-import person_routes as p
-from routes import flange_to_camera_point, rotation_to_fairino_rpy
+from edge.routes import kinematics as kin
+from edge.routes import person_routes as p
+from edge.routes.geometry import flange_to_camera_point, rotation_to_fairino_rpy
 
 STATUS = {-1: "el brazo no alcanza un punto de la ruta", -2: "la cámara no confirmó a tiempo que graba",
           -3: "la herramienta activa del robot no es la de la cámara", -4: "la orden llegó incompleta o fuera de rango"}

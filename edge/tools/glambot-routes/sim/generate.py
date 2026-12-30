@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Genera el Lua de una ruta del simulador sin pasar por el navegador.
 
-  python3 generate.py ../routes/grua-lateral.json [salida.lua]
+  uv run python generate.py ../routes/grua-lateral.json [salida.lua]
 
 La geometría vive en routes.py; esto es solo la línea de comandos.
 """

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Corre los programas del robot en esta computadora, con un robot falso, y los compara con person_routes.py.
 
-  python3 test_person_lua.py        # necesita `lua` instalado; no toca el robot
+  uv run python tools/glambot-routes/test_person_lua.py        # necesita `lua` instalado; no toca el robot
 """
 import math
 import subprocess
 import tempfile
 from pathlib import Path
 
-import kinematics as kin
-import person_lua
-import person_routes as p
-from routes import _add, flange_to_camera_point, rotation_to_fairino_rpy, route_from_spec
+from edge.routes import kinematics as kin
+from edge.routes import person_lua
+from edge.routes import person_routes as p
+from edge.routes.geometry import _add, flange_to_camera_point, rotation_to_fairino_rpy, route_from_spec
 
 GOOD = {1: 2000, 2: 1700, 3: 2, 4: 7, 8: 10}
 FAKE = """

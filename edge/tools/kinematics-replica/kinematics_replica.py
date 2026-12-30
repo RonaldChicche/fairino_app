@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
 """Réplica cinemática del FAIRINO FR10: las funciones del SDK en snake_case sin robot.
 
-Reutiliza `glambot-routes/kinematics.py` (FK y IK analítica de 8 ramas) y le pone la interfaz del
+Reutiliza `src/edge/routes/kinematics.py` (FK y IK analítica de 8 ramas) y le pone la interfaz del
 SDK. Unidades FAIRINO: mm y grados; pose = (x, y, z, rx, ry, rz) de la brida respecto a la base.
 """
 import math
-import os
-import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "glambot-routes"))
-import kinematics as kin  # noqa: E402
-from routes import fairino_rpy_to_rotation, rotation_to_fairino_rpy  # noqa: E402
+from edge.routes import kinematics as kin
+from edge.routes.geometry import fairino_rpy_to_rotation, rotation_to_fairino_rpy
 
 ABSOLUTE, RELATIVE_BASE, RELATIVE_TOOL = 0, 1, 2
 

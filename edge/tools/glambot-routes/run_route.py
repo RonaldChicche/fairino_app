@@ -23,7 +23,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from routes import _add, aim_errors, camera_to_flange, crane_route  # noqa: E402
+from routes import crane_route  # noqa: E402
+
+from edge.routes.geometry import _add, aim_errors, camera_to_flange  # noqa: E402
 
 PROGRAM_DIRS = ("/fruser/", "/usr/local/etc/controller/lua/")
 UPLOAD_ATTEMPTS = 4

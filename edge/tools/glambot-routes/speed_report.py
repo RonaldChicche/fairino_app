@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compara la velocidad que pide el plan con la que hizo el robot: python3 speed_report.py [archivo ...]
+"""Compara la velocidad que pide el plan con la que hizo el robot: uv run python tools/glambot-routes/speed_report.py [archivo ...]
 
 Sin argumentos usa las lecturas de medidas/: siete tomas del 2026-12-26 en el FR10, con el instante y los ángulos del
 brazo. Las tomas nuevas quedan en edge/data/route-test/<id>/ (track.json y take.json): pasa la ruta de su track.json.
@@ -10,9 +10,9 @@ import sys
 from bisect import bisect_left
 from pathlib import Path
 
-import kinematics as kin
-import person_routes as p
-from routes import flange_to_camera_point
+from edge.routes import kinematics as kin
+from edge.routes import person_routes as p
+from edge.routes.geometry import flange_to_camera_point
 
 STEP_S = 0.2
 # Velocidad que se busca: arranque y frenado del 20 % del tiempo cada uno. No es la separación de los puntos.
