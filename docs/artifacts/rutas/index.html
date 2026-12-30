@@ -80,7 +80,7 @@ function shape(id){const r=D.routes[id],f=document.createElement("figure"),W=440
  const path=(g)=>r.curve.map((p,i)=>(i?"L":"M")+g(p).map(v=>v.toFixed(1)).join(" ")).join("")
  for(const g of [p=>[X(p[0]),Y(p[1])],p=>[X(p[0]),Z(p[2])]]){s.append(el("path",{d:path(g),fill:"none",stroke:"var(--b)","stroke-width":2,"stroke-linejoin":"round"}))
   r.points.forEach((p,i)=>{const [x,y]=g(p),c=el("circle",{cx:x,cy:y,r:4.5,fill:"var(--b)",stroke:"var(--surface)","stroke-width":2}),h=el("circle",{cx:x,cy:y,r:11,fill:"transparent"});h.onpointermove=e=>show(e,`Punto ${i+1} de ${r.points.length}\nA ${m(Math.hypot(p[0],2000-p[1]))} de la persona\nAltura ${m(p[2])}`);h.onpointerleave=hide;s.append(c,h)})
-  const a=g(r.points[0]),b=g(r.points[16]),up=g===undefined;const lab=(q,t)=>s.append(el("text",{x:q[0],y:q[1]+(q[1]<330?24:-14),"text-anchor":q[0]<W/2?"start":"end",class:"t"},t));a[1]>370&&a[1]<410?s.append(el("text",{x:a[0]+14,y:a[1]+5,class:"t"},"Inicio")):lab(a,"Inicio");lab(b,"Final")}
+  const a=g(r.points[0]),b=g(r.points.at(-1)),up=g===undefined;const lab=(q,t)=>s.append(el("text",{x:q[0],y:q[1]+(q[1]<330?24:-14),"text-anchor":q[0]<W/2?"start":"end",class:"t"},t));a[1]>370&&a[1]<410?s.append(el("text",{x:a[0]+14,y:a[1]+5,class:"t"},"Inicio")):lab(a,"Inicio");lab(b,"Final")}
  f.append(s);return f}
 for(const id in D.routes)shapes.append(shape(id))
 function speed(rows,name,cap){const f=document.createElement("figure"),W=440,H=250,L=44,B=222,T=16,xm=Math.ceil(rows.at(-1)[0]),top=Math.ceil(Math.max(...rows.flatMap(r=>[r[1],r[2]]))/100)*100,s=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":name})
