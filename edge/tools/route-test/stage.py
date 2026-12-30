@@ -2,25 +2,21 @@
 import asyncio
 import hashlib
 import json
-import sys
 import time
 import uuid
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "glambot-routes"))
-import kinematics as kin
-import person_lua
-import person_routes
-from motion import travel_problem
-from routes import flange_to_camera_point
-
 from edge.camera.gopro import CAPTURE, CAPTURE_5K
 from edge.robot.monitor import Link
 from edge.robot.protocol import Param, Primitive, RunFailed
+from edge.routes import kinematics as kin
+from edge.routes import person_lua, person_routes
+from edge.routes.geometry import flange_to_camera_point
+from edge.routes.travel import travel_problem
 from edge.session.machine import SessionManager
 from edge.session.states import State
 
+HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "data" / "route-test"
 STOP_TEST = "prueba-detener"
 # Se pide parar por ángulo y no por tiempo: así la prueba sirve a cualquier velocidad del robot.

@@ -2,7 +2,7 @@
 """Cinemática directa e inversa del FAIRINO FR10 en Python puro, para validar rutas sin robot.
 
 Unidades FAIRINO: mm y grados. Las poses son de la BRIDA respecto a la base, con la orientación
-en la convención de `routes.py`: R = Rz(rz) · Ry(ry) · Rx(rx).
+en la convención de `geometry.py`: R = Rz(rz) · Ry(ry) · Rx(rx).
 
 Geometría deducida del URDF oficial del fabricante, repo `FAIR-INNOVATION/frcobot_ros2`,
 commit 5bed0b0263c8f1e95f51aa45079f904d463c5c50, `fairino_description/urdf/fairino10_v6.urdf`
@@ -18,15 +18,11 @@ La FK está verificada contra el controlador del FR10 (ceros, signos y FLANGE_OF
 se contrastó con el controlador: es coherente con la FK y nada más.
 
 Uso:
-  python3 kinematics.py            # demostración rápida
+  uv run python -m edge.routes.kinematics    # demostración rápida
 """
 import math
-import os
-import sys
 
-# routes.py vive junto a este archivo, pero quien nos importe puede estar en otro directorio.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from routes import fairino_rpy_to_rotation, rotation_to_fairino_rpy  # noqa: E402
+from edge.routes.geometry import fairino_rpy_to_rotation, rotation_to_fairino_rpy
 
 # Límites blandos del controlador del FR10 (medidos en el robot real). Los del URDF son iguales
 # salvo j3, que allí es ±162°.

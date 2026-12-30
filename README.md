@@ -24,9 +24,9 @@ uv run pytest                    # pruebas del servicio
 **Rutas del robot, sin robot** (desde `edge/tools/glambot-routes/`):
 
 ```bash
-python3 test_kinematics.py && python3 test_person_lua.py   # la cinemática y los programas del robot
-python3 speed_report.py                                    # velocidad pedida contra la real, con tomas ya medidas
-python3 sim/server.py --port 8766                          # simulador: http://127.0.0.1:8766/play.html
+uv run python test_kinematics.py && uv run python test_person_lua.py   # la cinemática y los programas del robot
+uv run python speed_report.py                                          # velocidad pedida contra la real, con tomas ya medidas
+uv run python sim/server.py --port 8766                                # simulador: http://127.0.0.1:8766/play.html
 ```
 
 Cómo están hechas las rutas: abre [`docs/artifacts/rutas/index.html`](docs/artifacts/rutas/index.html). Lo medido en el robot está en [`NOTAS.md`](edge/tools/glambot-routes/NOTAS.md).
@@ -43,6 +43,7 @@ Cómo están hechas las rutas: abre [`docs/artifacts/rutas/index.html`](docs/art
 |---|---|---|
 | `edge/` | Servicio Python en la computadora junto al robot: hoy la laptop (D4, D41). Todo el camino crítico del evento | Nada que necesite internet para completar una toma |
 | `edge/src/edge/robot/` | Cliente del SDK FAIRINO: conexión, lectura de estado, vigilancia del enlace, invocación de primitivas Lua con parámetros (D2) y jog del Studio (D38) | Generar trayectorias o validar límites (lo hace el controlador), decidir cuándo se mueve, seguridad física (D10) |
+| `edge/src/edge/routes/` | Las dos rutas del evento (C4): su forma según la distancia y la altura de la persona, la posición de reposo, la cinemática para comprobar que el brazo llega y el generador del programa Lua que se carga en el robot antes del evento (D2) | Conectarse al robot, mover el brazo, herramientas de prueba |
 | `edge/src/edge/camera/` | Cliente Open GoPro por USB: pone y revisa los ajustes de captura antes de cada toma (D7, D19), grabar, confirmar que graba, listar y descargar | Decidir cuándo grabar, procesar video, alimentación de la cámara |
 | `edge/src/edge/session/` | Máquina de estados de una toma: una a la vez, con candado e idempotencia (D16). Coordina cámara, robot y render, incluidos los fallos a mitad de camino | Hablar directamente con el SDK o la cámara, HTTP, subidas |
 | `edge/src/edge/render/` | ffmpeg: del crudo al único archivo final según la plantilla, con la música base y el logo (D19, D20, D46). El mismo código corre en Lambda y, sin internet, en el edge (D40) | Definir la plantilla, descargar el crudo, subir el resultado |
@@ -50,7 +51,7 @@ Cómo están hechas las rutas: abre [`docs/artifacts/rutas/index.html`](docs/art
 | `edge/src/edge/uploader/` | Cola de subida con reintentos y persistencia entre reinicios (C3), por el router propio (D52). Sube el crudo a S3 y mide si el internet alcanza (D40, D51) | Condicionar el camino crítico, registrar el correo del invitado en logs |
 | `edge/src/edge/monitor/` | Por crear (D43). Vigilante de internet, robot, cámara, disco y cola; registros y señal de vida a la nube por AWS IoT Core (D58) | Recibir órdenes, mover el robot, frenar una toma, registrar el correo del invitado |
 | `edge/tests/` | Pruebas automatizadas de `edge` | Pruebas de la web, exploración con el robot o la cámara reales |
-| `edge/tools/` | Herramientas de planificación offline `glambot-routes/` (cinemática, planificador, generador del Lua, simulador de tomas y rutas de ejemplo) y `fr10-model/` (URDF y mallas del FR10), `kinematics-replica/` (réplica de las funciones cinemáticas del SDK, validada con `compare_golden.py` contra datos del robot real), más `camera-probe/` (mide la GoPro), `route-test/` (página local para probar una ruta con el robot y la cámara reales: posición inicial, cuenta, toma y video de prueba), `robot-lab/` (prueba el controlador con un Lua de ejemplo), `rehearsal/` (ensaya una toma sin brazo: GoPro real, render en AWS y QR), `tcp-calibration/` (página local y temporal que calcula por puntos dónde está el lente respecto a la brida) y `get_sdk.sh`/`.ps1` (descargan el SDK de FAIRINO en `edge/vendor/fairino/`) | Código que corra en el camino crítico de una toma (D2) |
+| `edge/tools/` | **Solo desarrollo e instalación: nada de aquí corre en un evento.** `glambot-routes/` (simulador, comprobaciones, mediciones del robot y rutas de ejemplo), `fr10-model/` (URDF y mallas del FR10), `kinematics-replica/` (réplica de las funciones cinemáticas del SDK, validada con `compare_golden.py` contra datos del robot real), más `camera-probe/` (mide la GoPro), `route-test/` (página local para probar una ruta con el robot y la cámara reales: posición inicial, cuenta, toma y video de prueba), `robot-lab/` (prueba el controlador con un Lua de ejemplo), `rehearsal/` (ensaya una toma sin brazo: GoPro real, render en AWS y QR), `tcp-calibration/` (página local y temporal que calcula por puntos dónde está el lente respecto a la brida) y `get_sdk.sh`/`.ps1` (descargan el SDK de FAIRINO en `edge/vendor/fairino/`) | Código que use el servicio: `src/edge/` no importa nada de aquí |
 | `edge/vendor/`, `edge/data/` | SDK de FAIRINO descargado y datos locales (cola, tomas). Git las ignora | Código propio |
 | `web/` | Astro en AWS Amplify (D39), `glam.datzoncompany.com`: página del invitado, panel de administración y de monitoreo, API de sesiones, envío de correos con Resend y limpieza diaria, sobre su Postgres | Camino crítico del evento, interfaz del operador, mover el brazo |
 | `infra/` | Terraform de S3, Lambda, CloudFront, IoT Core y avisos (D42, D58), con su estado en un bucket de S3 (D59). `tf.sh` lo corre por ambiente, `image.sh` sube la imagen del render y `seed.sh` crea las credenciales de prueba en Parameter Store | Amplify, valores de claves |

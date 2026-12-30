@@ -16,11 +16,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from preview import make_preview
-from stage import DATA, Problem, Stage, person_routes, primitives, programs
+from stage import DATA, Problem, Stage, primitives, programs
 
 from edge.camera.gopro import GoProCamera
 from edge.robot.fairino import FairinoRobot
 from edge.robot.monitor import Link
+from edge.routes import person_routes
 
 HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parents[2] / "design"

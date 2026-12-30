@@ -15,12 +15,13 @@ Rutas de glambot como programas Lua del controlador FAIRINO, generadas en el PC 
 
 | Archivo | Qué hace |
 |---|---|
-| `routes.py` | Geometría "mirar a un punto" en la convención FAIRINO (R = Rz·Ry·Rx), grúa vertical relativa al objetivo, conversión cámara → brida, interpolación de poses y generador del `.lua` |
+| `src/edge/routes/` (código del evento, no de esta carpeta) | `geometry.py`: "mirar a un punto" en la convención FAIRINO (R = Rz·Ry·Rx), conversión cámara → brida e interpolación. `kinematics.py`: cinemática del FR10. `travel.py`: viajes desde y hacia el reposo |
+| `routes.py` | Grúa vertical relativa al objetivo, validación de las rutas del simulador y generador de su `.lua` |
 | `planner.py` | Elige la semilla de cinemática inversa recorriendo la ruta con puntos intermedios y la IK del propio controlador, maximizando el margen a los límites |
 | `run_route.py` | Ejecuta un `.lua` de ruta en el controlador emulando el lado del PC (objetivo, ID de toma, confirmación de cámara) y registra estados y poses |
-| `person_routes.py`, `person_lua.py` | Las rutas `persona-esquina-arco` y `persona-arco` (C4), con dos parámetros: distancia (1,90 a 2,40 m) y altura de la persona (1,40 a 2,00 m). El programa del robot calcula él mismo los puntos; `test_person_lua.py` comprueba que coincidan con el modelo. Variables y estados, al inicio de `person_lua.py` |
-| `home.py`, `home.json` | Posición de reposo: de ahí sale el brazo hacia el inicio de cada ruta y ahí vuelve. `home.py` lee la postura actual, revisa que las rutas en uso se alcancen girando poco y, con `--save`, la guarda y vuelve a elegir sus posturas de inicio |
-| `motion.py`, `sim/play.html` | Muestra en 3D la ida desde el reposo, la ruta y la vuelta, con cada articulación frente a sus límites. Se abre con `python3 sim/server.py --port 8766` en `http://localhost:8766/play.html`. Empieza en el primer punto encuadrado, con la cuadrícula de tercios; la ida y la vuelta se ven aparte porque no salen en el video. No dibuja obstáculos ni la velocidad real |
+| `src/edge/routes/person_routes.py`, `person_lua.py` | Las rutas `persona-esquina-arco` y `persona-arco` (C4), con dos parámetros: distancia (1,90 a 2,40 m) y altura de la persona (1,40 a 2,00 m). El programa del robot calcula él mismo los puntos; `test_person_lua.py` comprueba que coincidan con el modelo. Variables y estados, al inicio de `person_lua.py` |
+| `home.py`, `src/edge/routes/home.json` | Posición de reposo: de ahí sale el brazo hacia el inicio de cada ruta y ahí vuelve. `home.py` lee la postura actual, revisa que las rutas en uso se alcancen girando poco y, con `--save`, la guarda y vuelve a elegir sus posturas de inicio |
+| `motion.py`, `sim/play.html` | Muestra en 3D la ida desde el reposo, la ruta y la vuelta, con cada articulación frente a sus límites. Se abre con `uv run python sim/server.py --port 8766` en `http://localhost:8766/play.html`. Empieza en el primer punto encuadrado, con la cuadrícula de tercios; la ida y la vuelta se ven aparte porque no salen en el video. No dibuja obstáculos ni la velocidad real |
 | `crane_fr5.lua` | Programa generado y **ejecutado con éxito** en SimMachine (FR5) |
 
 ## Cómo reproducir
@@ -29,9 +30,9 @@ Hace falta un controlador FAIRINO alcanzable (el robot real, o un SimMachine pro
 
 ```bash
 ROUTE="--target -900 0 350 --standoff 350 --dz-start -150 --dz-end 250 --steps 6 --camera-offset 100"
-python3 planner.py --ip <ip del controlador> --sdk <ruta del SDK> $ROUTE --samples 10 --max-jump 15 --extra-seed 0 -90 90 -90 -90 0
-python3 routes.py $ROUTE --lua crane_fr5.lua --seed-joints <semilla del planner> --speed 20 --acc 50 --blend 10 --camera-timeout 30
-python3 run_route.py --ip <ip del controlador> --sdk <ruta del SDK> --lua crane_fr5.lua $ROUTE --take-id 1 --camera-delay 1.5 --start-joints 0 -90 90 -90 -90 0
+uv run python planner.py --ip <ip del controlador> --sdk <ruta del SDK> $ROUTE --samples 10 --max-jump 15 --extra-seed 0 -90 90 -90 -90 0
+uv run python routes.py $ROUTE --lua crane_fr5.lua --seed-joints <semilla del planner> --speed 20 --acc 50 --blend 10 --camera-timeout 30
+uv run python run_route.py --ip <ip del controlador> --sdk <ruta del SDK> --lua crane_fr5.lua $ROUTE --take-id 1 --camera-delay 1.5 --start-joints 0 -90 90 -90 -90 0
 ```
 
 El SDK v2.2.3 (`v2.2.3_robot3.9.3`, del repo oficial) es el que habla bien con un controlador 3.9.3; con el robot real, usa el que corresponda a su versión.

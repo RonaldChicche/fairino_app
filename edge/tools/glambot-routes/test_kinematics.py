@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pruebas de `kinematics.py`. Se ejecutan con `python3 test_kinematics.py`.
+"""Pruebas de `kinematics.py`. Se ejecutan con `uv run python tools/glambot-routes/test_kinematics.py`.
 
 Cubre ida y vuelta FK→IK, respeto de los límites articulares, un punto inalcanzable y un contraste
 de convención contra la única ejecución real documentada (un FR5, ver NOTAS.md).
@@ -7,8 +7,8 @@ de convención contra la única ejecución real documentada (un FR5, ver NOTAS.m
 import math
 import random
 
-import kinematics as kin
-from routes import fairino_rpy_to_rotation, rotation_to_fairino_rpy
+from edge.routes import kinematics as kin
+from edge.routes.geometry import fairino_rpy_to_rotation, rotation_to_fairino_rpy
 
 SAMPLES = 2000
 POS_TOL_MM = 0.1
